@@ -1,0 +1,1138 @@
+ARM GAS  /tmp/ccsH2VCs.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"Step.cpp"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "My_Top/Step_Motor/Step.cpp"
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	_Z41__static_initialization_and_destruction_0v:
+  26              	.LFB147:
+   1:My_Top/Step_Motor/Step.cpp **** #include "Step.hpp"
+   2:My_Top/Step_Motor/Step.cpp **** 
+   3:My_Top/Step_Motor/Step.cpp **** Step_Motor Motor_M1(M1_STEP_htim, M1_STEP_CHANNEL, M1_DIR_PORT, M1_DIR_PIN, M1_EN_PORT, M1_EN_PIN);
+   4:My_Top/Step_Motor/Step.cpp **** Step_Motor Motor_M2(M2_STEP_htim, M2_STEP_CHANNEL, M2_DIR_PORT, M2_DIR_PIN, M2_EN_PORT, M2_EN_PIN);
+   5:My_Top/Step_Motor/Step.cpp **** 
+   6:My_Top/Step_Motor/Step.cpp **** 
+   7:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Set_Motor_DTR(bool dtr) //0:向下正转 1:向上反转
+   8:My_Top/Step_Motor/Step.cpp **** {
+   9:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_PWM_Stop(htim_, channel_);       // 停PWM
+  10:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(DIR_PORT_, DIR_PIN_, dtr ? GPIO_PIN_SET : GPIO_PIN_RESET);//拉低正转摄�
+  11:My_Top/Step_Motor/Step.cpp ****     for(int i=0;i<20;i++){} //短暂延时，确保方向信号稳定
+  12:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+  13:My_Top/Step_Motor/Step.cpp **** }
+  14:My_Top/Step_Motor/Step.cpp **** 
+  15:My_Top/Step_Motor/Step.cpp **** 
+  16:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Set_Motor_EN(bool en) // 1:使能电机 0:关闭电机
+  17:My_Top/Step_Motor/Step.cpp **** {
+  18:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_PWM_Start(htim_, channel_);
+  19:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(EN_PORT_, EN_PIN_, en ? GPIO_PIN_RESET : GPIO_PIN_SET);//拉低使能
+  20:My_Top/Step_Motor/Step.cpp ****     vTaskDelay(pdMS_TO_TICKS(1));
+  21:My_Top/Step_Motor/Step.cpp **** }
+  22:My_Top/Step_Motor/Step.cpp **** 
+  23:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Set_Motor_Frequency(uint16_t Fre) //设置电机频率
+  24:My_Top/Step_Motor/Step.cpp **** {
+  25:My_Top/Step_Motor/Step.cpp ****     uint32_t arr = (STM32_Clock/Fre); // 
+  26:My_Top/Step_Motor/Step.cpp ****     if (arr > 65535) {
+  27:My_Top/Step_Motor/Step.cpp ****         return;
+  28:My_Top/Step_Motor/Step.cpp ****     }
+  29:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_AUTORELOAD(htim_, arr-1);
+  30:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, arr/2);//设置0.5占空比
+  31:My_Top/Step_Motor/Step.cpp **** }
+  32:My_Top/Step_Motor/Step.cpp **** 
+ARM GAS  /tmp/ccsH2VCs.s 			page 2
+
+
+  33:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Set_Motor_DutyCycle(float DutyCycle)   //设置占空比
+  34:My_Top/Step_Motor/Step.cpp **** {
+  35:My_Top/Step_Motor/Step.cpp ****     uint32_t Motor_ARR,CCR_VAL = 0;
+  36:My_Top/Step_Motor/Step.cpp ****     Set_Motor_EN(true);//使能电机
+  37:My_Top/Step_Motor/Step.cpp ****     if(DutyCycle>1.0f || DutyCycle<0.0f) DutyCycle = 0.5f; 
+  38:My_Top/Step_Motor/Step.cpp ****     Motor_ARR = __HAL_TIM_GET_AUTORELOAD(htim_);
+  39:My_Top/Step_Motor/Step.cpp ****     CCR_VAL = (uint32_t)(Motor_ARR*DutyCycle);
+  40:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, CCR_VAL);
+  41:My_Top/Step_Motor/Step.cpp **** }
+  42:My_Top/Step_Motor/Step.cpp **** 
+  43:My_Top/Step_Motor/Step.cpp **** 
+  44:My_Top/Step_Motor/Step.cpp **** 
+  45:My_Top/Step_Motor/Step.cpp **** // ── M1 的独立定时器周期结束回调 ──
+  46:My_Top/Step_Motor/Step.cpp **** static void M1_Tim_Callback(TIM_HandleTypeDef *htim)
+  47:My_Top/Step_Motor/Step.cpp **** {
+  48:My_Top/Step_Motor/Step.cpp ****     if(htim->Instance == M1_STEP_TIM) // 判断是否是当前定时器中断
+  49:My_Top/Step_Motor/Step.cpp ****     {
+  50:My_Top/Step_Motor/Step.cpp ****         Motor_M1.Step_Handler();
+  51:My_Top/Step_Motor/Step.cpp ****     }
+  52:My_Top/Step_Motor/Step.cpp **** }
+  53:My_Top/Step_Motor/Step.cpp **** 
+  54:My_Top/Step_Motor/Step.cpp **** // ── M2 的独立定时器周期结束回调 ──
+  55:My_Top/Step_Motor/Step.cpp **** static void M2_Tim_Callback(TIM_HandleTypeDef *htim)
+  56:My_Top/Step_Motor/Step.cpp **** {
+  57:My_Top/Step_Motor/Step.cpp ****     if(htim->Instance == M2_STEP_TIM) // 判断是否是当前定时器中断
+  58:My_Top/Step_Motor/Step.cpp ****     {
+  59:My_Top/Step_Motor/Step.cpp ****         Motor_M2.Step_Handler();
+  60:My_Top/Step_Motor/Step.cpp ****     }
+  61:My_Top/Step_Motor/Step.cpp **** }
+  62:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Motor_Init()
+  63:My_Top/Step_Motor/Step.cpp **** {
+  64:My_Top/Step_Motor/Step.cpp ****     Set_Motor_Frequency(motor_frequency); //默认100Hz频率
+  65:My_Top/Step_Motor/Step.cpp ****     Set_Motor_DTR(motor_direction);
+  66:My_Top/Step_Motor/Step.cpp ****     Set_Motor_DutyCycle(motor_duty_cycle);
+  67:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_Base_Start_IT(htim_); //启动定时器周期中断 
+  68:My_Top/Step_Motor/Step.cpp ****     // 根据实例绑定不同的定时器周期结束回调 
+  69:My_Top/Step_Motor/Step.cpp ****     if (this == &Motor_M1)
+  70:My_Top/Step_Motor/Step.cpp ****         htim_->PeriodElapsedCallback = M1_Tim_Callback;
+  71:My_Top/Step_Motor/Step.cpp ****     else if (this == &Motor_M2)
+  72:My_Top/Step_Motor/Step.cpp ****         htim_->PeriodElapsedCallback = M2_Tim_Callback;
+  73:My_Top/Step_Motor/Step.cpp **** }
+  74:My_Top/Step_Motor/Step.cpp **** 
+  75:My_Top/Step_Motor/Step.cpp **** 
+  76:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Step_Handler(void)
+  77:My_Top/Step_Motor/Step.cpp **** {
+  78:My_Top/Step_Motor/Step.cpp ****     motor_step_cnt++;                     // 每来一次中断 = 走了一步，步数+1
+  79:My_Top/Step_Motor/Step.cpp **** 
+  80:My_Top/Step_Motor/Step.cpp ****     switch (step_mode)
+  81:My_Top/Step_Motor/Step.cpp ****     {
+  82:My_Top/Step_Motor/Step.cpp ****         case 0:                           // 模式0：2400步反转一次
+  83:My_Top/Step_Motor/Step.cpp ****             if (motor_step_cnt >= 2300) { //极限2300
+  84:My_Top/Step_Motor/Step.cpp ****                 motor_step_cnt = 0;       // 清零步数，重新计数
+  85:My_Top/Step_Motor/Step.cpp ****                 motor_direction = !motor_direction;   // 反转方向
+  86:My_Top/Step_Motor/Step.cpp ****                 Set_Motor_DTR(motor_direction);       // 写DIR引脚（内部会停PWM→设DIR→
+  87:My_Top/Step_Motor/Step.cpp ****             }
+  88:My_Top/Step_Motor/Step.cpp ****             break;
+  89:My_Top/Step_Motor/Step.cpp **** 
+ARM GAS  /tmp/ccsH2VCs.s 			page 3
+
+
+  90:My_Top/Step_Motor/Step.cpp ****         case 1: 
+  91:My_Top/Step_Motor/Step.cpp ****             break;
+  92:My_Top/Step_Motor/Step.cpp ****         default:
+  93:My_Top/Step_Motor/Step.cpp ****             break;
+  94:My_Top/Step_Motor/Step.cpp ****     }
+  95:My_Top/Step_Motor/Step.cpp **** }
+  27              		.loc 1 95 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31 0000 10B5     		push	{r4, lr}
+  32              		.cfi_def_cfa_offset 8
+  33              		.cfi_offset 4, -8
+  34              		.cfi_offset 14, -4
+  35              	.LVL0:
+  36              	.LBB8:
+  37              	.LBI8:
+  38              		.file 2 "My_Top/Step_Motor/Step.hpp"
+   1:My_Top/Step_Motor/Step.hpp **** #pragma once
+   2:My_Top/Step_Motor/Step.hpp **** 
+   3:My_Top/Step_Motor/Step.hpp **** #include "bsp.hpp"
+   4:My_Top/Step_Motor/Step.hpp **** #include "stdint.h"
+   5:My_Top/Step_Motor/Step.hpp **** #include "FreeRTOS.h"
+   6:My_Top/Step_Motor/Step.hpp **** #include "task.h"
+   7:My_Top/Step_Motor/Step.hpp **** 
+   8:My_Top/Step_Motor/Step.hpp **** 
+   9:My_Top/Step_Motor/Step.hpp **** class Step_Motor
+  10:My_Top/Step_Motor/Step.hpp **** {
+  11:My_Top/Step_Motor/Step.hpp **** 
+  12:My_Top/Step_Motor/Step.hpp **** public:
+  13:My_Top/Step_Motor/Step.hpp ****     uint32_t motor_step_cnt = 0; //步进电机步数
+  14:My_Top/Step_Motor/Step.hpp ****     bool motor_direction = 1; //电机方向，0:向下正转 1:向上反转
+  15:My_Top/Step_Motor/Step.hpp ****     uint16_t motor_frequency = 1000; //电机频率
+  16:My_Top/Step_Motor/Step.hpp ****     float motor_duty_cycle = 0.5; //占空比
+  17:My_Top/Step_Motor/Step.hpp ****     uint8_t step_mode = 0; //步进模式，0: 电机2400步反转
+  18:My_Top/Step_Motor/Step.hpp ****     Step_Motor(TIM_HandleTypeDef* htim, uint32_t channel,
+  39              		.loc 2 18 5 view .LVU1
+  40              	.LBB9:
+  41              	.LBB10:
+  19:My_Top/Step_Motor/Step.hpp ****                GPIO_TypeDef* DIR_PORT, uint16_t DIR_PIN,
+  20:My_Top/Step_Motor/Step.hpp ****                GPIO_TypeDef* EN_PORT,  uint16_t EN_PIN):
+  21:My_Top/Step_Motor/Step.hpp ****                 htim_(htim), channel_(channel),
+  22:My_Top/Step_Motor/Step.hpp ****                 DIR_PORT_(DIR_PORT), DIR_PIN_(DIR_PIN),
+  23:My_Top/Step_Motor/Step.hpp ****                 EN_PORT_(EN_PORT), EN_PIN_(EN_PIN)
+  42              		.loc 2 23 50 is_stmt 0 view .LVU2
+  43 0002 184B     		ldr	r3, .L3
+  44 0004 0022     		movs	r2, #0
+  45 0006 1A60     		str	r2, [r3]
+  46 0008 4FF0010E 		mov	lr, #1
+  47 000c 83F804E0 		strb	lr, [r3, #4]
+  48 0010 4FF47A7C 		mov	ip, #1000
+  49 0014 A3F806C0 		strh	ip, [r3, #6]	@ movhi
+  50 0018 4FF07C50 		mov	r0, #1056964608
+  51 001c 9860     		str	r0, [r3, #8]	@ float
+  52 001e 1A73     		strb	r2, [r3, #12]
+  21:My_Top/Step_Motor/Step.hpp ****                 DIR_PORT_(DIR_PORT), DIR_PIN_(DIR_PIN),
+  53              		.loc 2 21 17 view .LVU3
+ARM GAS  /tmp/ccsH2VCs.s 			page 4
+
+
+  54 0020 1149     		ldr	r1, .L3+4
+  55 0022 1961     		str	r1, [r3, #16]
+  21:My_Top/Step_Motor/Step.hpp ****                 DIR_PORT_(DIR_PORT), DIR_PIN_(DIR_PIN),
+  56              		.loc 2 21 30 view .LVU4
+  57 0024 5A61     		str	r2, [r3, #20]
+  22:My_Top/Step_Motor/Step.hpp ****                 EN_PORT_(EN_PORT), EN_PIN_(EN_PIN)
+  58              		.loc 2 22 17 view .LVU5
+  59 0026 1149     		ldr	r1, .L3+8
+  60 0028 9961     		str	r1, [r3, #24]
+  22:My_Top/Step_Motor/Step.hpp ****                 EN_PORT_(EN_PORT), EN_PIN_(EN_PIN)
+  61              		.loc 2 22 38 view .LVU6
+  62 002a 4FF48044 		mov	r4, #16384
+  63 002e 9C83     		strh	r4, [r3, #28]	@ movhi
+  64              		.loc 2 23 17 view .LVU7
+  65 0030 1962     		str	r1, [r3, #32]
+  66              		.loc 2 23 36 view .LVU8
+  67 0032 4FF48074 		mov	r4, #256
+  68 0036 9C84     		strh	r4, [r3, #36]	@ movhi
+  69              	.LVL1:
+  70              		.loc 2 23 36 view .LVU9
+  71              	.LBE10:
+  72              	.LBE9:
+  73              	.LBE8:
+  74              	.LBB11:
+  75              	.LBI11:
+  18:My_Top/Step_Motor/Step.hpp ****                GPIO_TypeDef* DIR_PORT, uint16_t DIR_PIN,
+  76              		.loc 2 18 5 is_stmt 1 view .LVU10
+  77              	.LBB12:
+  78              	.LBB13:
+  79              		.loc 2 23 50 is_stmt 0 view .LVU11
+  80 0038 9A62     		str	r2, [r3, #40]
+  81 003a 83F82CE0 		strb	lr, [r3, #44]
+  82 003e A3F82EC0 		strh	ip, [r3, #46]	@ movhi
+  83 0042 1863     		str	r0, [r3, #48]	@ float
+  84 0044 83F83420 		strb	r2, [r3, #52]
+  21:My_Top/Step_Motor/Step.hpp ****                 DIR_PORT_(DIR_PORT), DIR_PIN_(DIR_PIN),
+  85              		.loc 2 21 17 view .LVU12
+  86 0048 0948     		ldr	r0, .L3+12
+  87 004a 9863     		str	r0, [r3, #56]
+  21:My_Top/Step_Motor/Step.hpp ****                 DIR_PORT_(DIR_PORT), DIR_PIN_(DIR_PIN),
+  88              		.loc 2 21 30 view .LVU13
+  89 004c DA63     		str	r2, [r3, #60]
+  22:My_Top/Step_Motor/Step.hpp ****                 EN_PORT_(EN_PORT), EN_PIN_(EN_PIN)
+  90              		.loc 2 22 17 view .LVU14
+  91 004e 4FF09042 		mov	r2, #1207959552
+  92 0052 1A64     		str	r2, [r3, #64]
+  22:My_Top/Step_Motor/Step.hpp ****                 EN_PORT_(EN_PORT), EN_PIN_(EN_PIN)
+  93              		.loc 2 22 38 view .LVU15
+  94 0054 0222     		movs	r2, #2
+  95 0056 A3F84420 		strh	r2, [r3, #68]	@ movhi
+  96              		.loc 2 23 17 view .LVU16
+  97 005a 9964     		str	r1, [r3, #72]
+  98              		.loc 2 23 36 view .LVU17
+  99 005c 0422     		movs	r2, #4
+ 100 005e A3F84C20 		strh	r2, [r3, #76]	@ movhi
+ 101              	.LVL2:
+ 102              		.loc 2 23 36 view .LVU18
+ARM GAS  /tmp/ccsH2VCs.s 			page 5
+
+
+ 103              	.LBE13:
+ 104              	.LBE12:
+ 105              	.LBE11:
+ 106              		.loc 1 95 1 view .LVU19
+ 107 0062 10BD     		pop	{r4, pc}
+ 108              	.L4:
+ 109              		.align	2
+ 110              	.L3:
+ 111 0064 00000000 		.word	.LANCHOR0
+ 112 0068 00000000 		.word	htim3
+ 113 006c 00040048 		.word	1207960576
+ 114 0070 00000000 		.word	htim2
+ 115              		.cfi_endproc
+ 116              	.LFE147:
+ 118              		.align	1
+ 119              		.global	_ZN10Step_Motor13Set_Motor_DTREb
+ 120              		.syntax unified
+ 121              		.thumb
+ 122              		.thumb_func
+ 124              	_ZN10Step_Motor13Set_Motor_DTREb:
+ 125              	.LVL3:
+ 126              	.LFB139:
+   8:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_PWM_Stop(htim_, channel_);       // 停PWM
+ 127              		.loc 1 8 1 is_stmt 1 view -0
+ 128              		.cfi_startproc
+ 129              		@ args = 0, pretend = 0, frame = 0
+ 130              		@ frame_needed = 0, uses_anonymous_args = 0
+   8:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_PWM_Stop(htim_, channel_);       // 停PWM
+ 131              		.loc 1 8 1 is_stmt 0 view .LVU21
+ 132 0074 38B5     		push	{r3, r4, r5, lr}
+ 133              		.cfi_def_cfa_offset 16
+ 134              		.cfi_offset 3, -16
+ 135              		.cfi_offset 4, -12
+ 136              		.cfi_offset 5, -8
+ 137              		.cfi_offset 14, -4
+ 138 0076 0446     		mov	r4, r0
+ 139 0078 0D46     		mov	r5, r1
+   9:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(DIR_PORT_, DIR_PIN_, dtr ? GPIO_PIN_SET : GPIO_PIN_RESET);//拉低正转摄�
+ 140              		.loc 1 9 5 is_stmt 1 view .LVU22
+   9:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(DIR_PORT_, DIR_PIN_, dtr ? GPIO_PIN_SET : GPIO_PIN_RESET);//拉低正转摄�
+ 141              		.loc 1 9 21 is_stmt 0 view .LVU23
+ 142 007a 4169     		ldr	r1, [r0, #20]
+ 143              	.LVL4:
+   9:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(DIR_PORT_, DIR_PIN_, dtr ? GPIO_PIN_SET : GPIO_PIN_RESET);//拉低正转摄�
+ 144              		.loc 1 9 21 view .LVU24
+ 145 007c 0069     		ldr	r0, [r0, #16]
+ 146              	.LVL5:
+   9:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(DIR_PORT_, DIR_PIN_, dtr ? GPIO_PIN_SET : GPIO_PIN_RESET);//拉低正转摄�
+ 147              		.loc 1 9 21 view .LVU25
+ 148 007e FFF7FEFF 		bl	HAL_TIM_PWM_Stop
+ 149              	.LVL6:
+  10:My_Top/Step_Motor/Step.cpp ****     for(int i=0;i<20;i++){} //短暂延时，确保方向信号稳定
+ 150              		.loc 1 10 5 is_stmt 1 view .LVU26
+  10:My_Top/Step_Motor/Step.cpp ****     for(int i=0;i<20;i++){} //短暂延时，确保方向信号稳定
+ 151              		.loc 1 10 22 is_stmt 0 view .LVU27
+ 152 0082 A069     		ldr	r0, [r4, #24]
+ 153 0084 A18B     		ldrh	r1, [r4, #28]
+ARM GAS  /tmp/ccsH2VCs.s 			page 6
+
+
+ 154 0086 25B1     		cbz	r5, .L9
+  10:My_Top/Step_Motor/Step.cpp ****     for(int i=0;i<20;i++){} //短暂延时，确保方向信号稳定
+ 155              		.loc 1 10 22 discriminator 1 view .LVU28
+ 156 0088 0122     		movs	r2, #1
+ 157              	.L6:
+  10:My_Top/Step_Motor/Step.cpp ****     for(int i=0;i<20;i++){} //短暂延时，确保方向信号稳定
+ 158              		.loc 1 10 22 discriminator 4 view .LVU29
+ 159 008a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 160              	.LVL7:
+  11:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+ 161              		.loc 1 11 5 is_stmt 1 view .LVU30
+ 162              	.LBB14:
+  11:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+ 163              		.loc 1 11 13 is_stmt 0 view .LVU31
+ 164 008e 0023     		movs	r3, #0
+  11:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+ 165              		.loc 1 11 5 view .LVU32
+ 166 0090 02E0     		b	.L7
+ 167              	.LVL8:
+ 168              	.L9:
+  11:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+ 169              		.loc 1 11 5 view .LVU33
+ 170              	.LBE14:
+  10:My_Top/Step_Motor/Step.cpp ****     for(int i=0;i<20;i++){} //短暂延时，确保方向信号稳定
+ 171              		.loc 1 10 22 discriminator 2 view .LVU34
+ 172 0092 0022     		movs	r2, #0
+ 173 0094 F9E7     		b	.L6
+ 174              	.LVL9:
+ 175              	.L8:
+ 176              	.LBB15:
+  11:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+ 177              		.loc 1 11 5 is_stmt 1 discriminator 3 view .LVU35
+ 178 0096 0133     		adds	r3, r3, #1
+ 179              	.LVL10:
+ 180              	.L7:
+  11:My_Top/Step_Motor/Step.cpp ****      HAL_TIM_PWM_Start(htim_, channel_);      // 重开PWM
+ 181              		.loc 1 11 18 discriminator 1 view .LVU36
+ 182 0098 132B     		cmp	r3, #19
+ 183 009a FCDD     		ble	.L8
+ 184              	.LBE15:
+  12:My_Top/Step_Motor/Step.cpp **** }
+ 185              		.loc 1 12 6 view .LVU37
+  12:My_Top/Step_Motor/Step.cpp **** }
+ 186              		.loc 1 12 23 is_stmt 0 view .LVU38
+ 187 009c 6169     		ldr	r1, [r4, #20]
+ 188 009e 2069     		ldr	r0, [r4, #16]
+ 189 00a0 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 190              	.LVL11:
+  13:My_Top/Step_Motor/Step.cpp **** 
+ 191              		.loc 1 13 1 view .LVU39
+ 192 00a4 38BD     		pop	{r3, r4, r5, pc}
+  13:My_Top/Step_Motor/Step.cpp **** 
+ 193              		.loc 1 13 1 view .LVU40
+ 194              		.cfi_endproc
+ 195              	.LFE139:
+ 197              		.align	1
+ 198              		.global	_ZN10Step_Motor12Set_Motor_ENEb
+ARM GAS  /tmp/ccsH2VCs.s 			page 7
+
+
+ 199              		.syntax unified
+ 200              		.thumb
+ 201              		.thumb_func
+ 203              	_ZN10Step_Motor12Set_Motor_ENEb:
+ 204              	.LVL12:
+ 205              	.LFB140:
+  17:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_PWM_Start(htim_, channel_);
+ 206              		.loc 1 17 1 is_stmt 1 view -0
+ 207              		.cfi_startproc
+ 208              		@ args = 0, pretend = 0, frame = 0
+ 209              		@ frame_needed = 0, uses_anonymous_args = 0
+  17:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_PWM_Start(htim_, channel_);
+ 210              		.loc 1 17 1 is_stmt 0 view .LVU42
+ 211 00a6 38B5     		push	{r3, r4, r5, lr}
+ 212              		.cfi_def_cfa_offset 16
+ 213              		.cfi_offset 3, -16
+ 214              		.cfi_offset 4, -12
+ 215              		.cfi_offset 5, -8
+ 216              		.cfi_offset 14, -4
+ 217 00a8 0446     		mov	r4, r0
+ 218 00aa 0D46     		mov	r5, r1
+  18:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(EN_PORT_, EN_PIN_, en ? GPIO_PIN_RESET : GPIO_PIN_SET);//拉低使能
+ 219              		.loc 1 18 5 is_stmt 1 view .LVU43
+  18:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(EN_PORT_, EN_PIN_, en ? GPIO_PIN_RESET : GPIO_PIN_SET);//拉低使能
+ 220              		.loc 1 18 22 is_stmt 0 view .LVU44
+ 221 00ac 4169     		ldr	r1, [r0, #20]
+ 222              	.LVL13:
+  18:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(EN_PORT_, EN_PIN_, en ? GPIO_PIN_RESET : GPIO_PIN_SET);//拉低使能
+ 223              		.loc 1 18 22 view .LVU45
+ 224 00ae 0069     		ldr	r0, [r0, #16]
+ 225              	.LVL14:
+  18:My_Top/Step_Motor/Step.cpp ****     HAL_GPIO_WritePin(EN_PORT_, EN_PIN_, en ? GPIO_PIN_RESET : GPIO_PIN_SET);//拉低使能
+ 226              		.loc 1 18 22 view .LVU46
+ 227 00b0 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 228              	.LVL15:
+  19:My_Top/Step_Motor/Step.cpp ****     vTaskDelay(pdMS_TO_TICKS(1));
+ 229              		.loc 1 19 5 is_stmt 1 view .LVU47
+  19:My_Top/Step_Motor/Step.cpp ****     vTaskDelay(pdMS_TO_TICKS(1));
+ 230              		.loc 1 19 22 is_stmt 0 view .LVU48
+ 231 00b4 206A     		ldr	r0, [r4, #32]
+ 232 00b6 A18C     		ldrh	r1, [r4, #36]
+ 233 00b8 35B1     		cbz	r5, .L13
+  19:My_Top/Step_Motor/Step.cpp ****     vTaskDelay(pdMS_TO_TICKS(1));
+ 234              		.loc 1 19 22 discriminator 1 view .LVU49
+ 235 00ba 0022     		movs	r2, #0
+ 236              	.L12:
+  19:My_Top/Step_Motor/Step.cpp ****     vTaskDelay(pdMS_TO_TICKS(1));
+ 237              		.loc 1 19 22 discriminator 4 view .LVU50
+ 238 00bc FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 239              	.LVL16:
+  20:My_Top/Step_Motor/Step.cpp **** }
+ 240              		.loc 1 20 5 is_stmt 1 view .LVU51
+  20:My_Top/Step_Motor/Step.cpp **** }
+ 241              		.loc 1 20 15 is_stmt 0 view .LVU52
+ 242 00c0 0120     		movs	r0, #1
+ 243 00c2 FFF7FEFF 		bl	vTaskDelay
+ 244              	.LVL17:
+ARM GAS  /tmp/ccsH2VCs.s 			page 8
+
+
+  21:My_Top/Step_Motor/Step.cpp **** 
+ 245              		.loc 1 21 1 view .LVU53
+ 246 00c6 38BD     		pop	{r3, r4, r5, pc}
+ 247              	.LVL18:
+ 248              	.L13:
+  19:My_Top/Step_Motor/Step.cpp ****     vTaskDelay(pdMS_TO_TICKS(1));
+ 249              		.loc 1 19 22 discriminator 2 view .LVU54
+ 250 00c8 0122     		movs	r2, #1
+ 251 00ca F7E7     		b	.L12
+ 252              		.cfi_endproc
+ 253              	.LFE140:
+ 255              		.align	1
+ 256              		.global	_ZN10Step_Motor19Set_Motor_FrequencyEt
+ 257              		.syntax unified
+ 258              		.thumb
+ 259              		.thumb_func
+ 261              	_ZN10Step_Motor19Set_Motor_FrequencyEt:
+ 262              	.LVL19:
+ 263              	.LFB141:
+  24:My_Top/Step_Motor/Step.cpp ****     uint32_t arr = (STM32_Clock/Fre); // 
+ 264              		.loc 1 24 1 is_stmt 1 view -0
+ 265              		.cfi_startproc
+ 266              		@ args = 0, pretend = 0, frame = 0
+ 267              		@ frame_needed = 0, uses_anonymous_args = 0
+ 268              		@ link register save eliminated.
+  25:My_Top/Step_Motor/Step.cpp ****     if (arr > 65535) {
+ 269              		.loc 1 25 5 view .LVU56
+  25:My_Top/Step_Motor/Step.cpp ****     if (arr > 65535) {
+ 270              		.loc 1 25 32 is_stmt 0 view .LVU57
+ 271 00cc 1B4B     		ldr	r3, .L24
+ 272 00ce 93FBF1F1 		sdiv	r1, r3, r1
+ 273              	.LVL20:
+  26:My_Top/Step_Motor/Step.cpp ****         return;
+ 274              		.loc 1 26 5 is_stmt 1 view .LVU58
+ 275 00d2 B1F5803F 		cmp	r1, #65536
+ 276 00d6 30D2     		bcs	.L15
+  29:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, arr/2);//设置0.5占空比
+ 277              		.loc 1 29 5 view .LVU59
+  29:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, arr/2);//设置0.5占空比
+ 278              		.loc 1 29 5 view .LVU60
+ 279 00d8 0369     		ldr	r3, [r0, #16]
+ 280 00da 1A68     		ldr	r2, [r3]
+ 281 00dc 4B1E     		subs	r3, r1, #1
+ 282 00de D362     		str	r3, [r2, #44]
+  29:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, arr/2);//设置0.5占空比
+ 283              		.loc 1 29 5 view .LVU61
+ 284 00e0 0269     		ldr	r2, [r0, #16]
+ 285 00e2 D360     		str	r3, [r2, #12]
+  29:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, arr/2);//设置0.5占空比
+ 286              		.loc 1 29 5 view .LVU62
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 287              		.loc 1 30 5 view .LVU63
+ 288 00e4 4369     		ldr	r3, [r0, #20]
+ 289 00e6 102B     		cmp	r3, #16
+ 290 00e8 23D8     		bhi	.L17
+ 291 00ea DFE803F0 		tbb	[pc, r3]
+ 292              	.L19:
+ARM GAS  /tmp/ccsH2VCs.s 			page 9
+
+
+ 293 00ee 09       		.byte	(.L23-.L19)/2
+ 294 00ef 22       		.byte	(.L17-.L19)/2
+ 295 00f0 22       		.byte	(.L17-.L19)/2
+ 296 00f1 22       		.byte	(.L17-.L19)/2
+ 297 00f2 0E       		.byte	(.L22-.L19)/2
+ 298 00f3 22       		.byte	(.L17-.L19)/2
+ 299 00f4 22       		.byte	(.L17-.L19)/2
+ 300 00f5 22       		.byte	(.L17-.L19)/2
+ 301 00f6 13       		.byte	(.L21-.L19)/2
+ 302 00f7 22       		.byte	(.L17-.L19)/2
+ 303 00f8 22       		.byte	(.L17-.L19)/2
+ 304 00f9 22       		.byte	(.L17-.L19)/2
+ 305 00fa 18       		.byte	(.L20-.L19)/2
+ 306 00fb 22       		.byte	(.L17-.L19)/2
+ 307 00fc 22       		.byte	(.L17-.L19)/2
+ 308 00fd 22       		.byte	(.L17-.L19)/2
+ 309 00fe 1D       		.byte	(.L18-.L19)/2
+ 310 00ff 00       		.p2align 1
+ 311              	.L23:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 312              		.loc 1 30 5 is_stmt 0 discriminator 1 view .LVU64
+ 313 0100 0369     		ldr	r3, [r0, #16]
+ 314 0102 1B68     		ldr	r3, [r3]
+ 315 0104 4908     		lsrs	r1, r1, #1
+ 316              	.LVL21:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 317              		.loc 1 30 5 discriminator 1 view .LVU65
+ 318 0106 5963     		str	r1, [r3, #52]
+ 319 0108 7047     		bx	lr
+ 320              	.LVL22:
+ 321              	.L22:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 322              		.loc 1 30 5 discriminator 3 view .LVU66
+ 323 010a 0369     		ldr	r3, [r0, #16]
+ 324 010c 1B68     		ldr	r3, [r3]
+ 325 010e 4908     		lsrs	r1, r1, #1
+ 326              	.LVL23:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 327              		.loc 1 30 5 discriminator 3 view .LVU67
+ 328 0110 9963     		str	r1, [r3, #56]
+ 329 0112 7047     		bx	lr
+ 330              	.LVL24:
+ 331              	.L21:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 332              		.loc 1 30 5 discriminator 5 view .LVU68
+ 333 0114 0369     		ldr	r3, [r0, #16]
+ 334 0116 1B68     		ldr	r3, [r3]
+ 335 0118 4908     		lsrs	r1, r1, #1
+ 336              	.LVL25:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 337              		.loc 1 30 5 discriminator 5 view .LVU69
+ 338 011a D963     		str	r1, [r3, #60]
+ 339 011c 7047     		bx	lr
+ 340              	.LVL26:
+ 341              	.L20:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 342              		.loc 1 30 5 discriminator 7 view .LVU70
+ARM GAS  /tmp/ccsH2VCs.s 			page 10
+
+
+ 343 011e 0369     		ldr	r3, [r0, #16]
+ 344 0120 1B68     		ldr	r3, [r3]
+ 345 0122 4908     		lsrs	r1, r1, #1
+ 346              	.LVL27:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 347              		.loc 1 30 5 discriminator 7 view .LVU71
+ 348 0124 1964     		str	r1, [r3, #64]
+ 349 0126 7047     		bx	lr
+ 350              	.LVL28:
+ 351              	.L18:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 352              		.loc 1 30 5 discriminator 9 view .LVU72
+ 353 0128 0369     		ldr	r3, [r0, #16]
+ 354 012a 1B68     		ldr	r3, [r3]
+ 355 012c 4908     		lsrs	r1, r1, #1
+ 356              	.LVL29:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 357              		.loc 1 30 5 discriminator 9 view .LVU73
+ 358 012e 9964     		str	r1, [r3, #72]
+ 359 0130 7047     		bx	lr
+ 360              	.LVL30:
+ 361              	.L17:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 362              		.loc 1 30 5 discriminator 10 view .LVU74
+ 363 0132 0369     		ldr	r3, [r0, #16]
+ 364 0134 1B68     		ldr	r3, [r3]
+ 365 0136 4908     		lsrs	r1, r1, #1
+ 366              	.LVL31:
+  30:My_Top/Step_Motor/Step.cpp **** }
+ 367              		.loc 1 30 5 discriminator 10 view .LVU75
+ 368 0138 D964     		str	r1, [r3, #76]
+ 369              	.L15:
+  31:My_Top/Step_Motor/Step.cpp **** 
+ 370              		.loc 1 31 1 view .LVU76
+ 371 013a 7047     		bx	lr
+ 372              	.L25:
+ 373              		.align	2
+ 374              	.L24:
+ 375 013c A0860100 		.word	100000
+ 376              		.cfi_endproc
+ 377              	.LFE141:
+ 379              		.align	1
+ 380              		.global	_ZN10Step_Motor19Set_Motor_DutyCycleEf
+ 381              		.syntax unified
+ 382              		.thumb
+ 383              		.thumb_func
+ 385              	_ZN10Step_Motor19Set_Motor_DutyCycleEf:
+ 386              	.LVL32:
+ 387              	.LFB142:
+  34:My_Top/Step_Motor/Step.cpp ****     uint32_t Motor_ARR,CCR_VAL = 0;
+ 388              		.loc 1 34 1 is_stmt 1 view -0
+ 389              		.cfi_startproc
+ 390              		@ args = 0, pretend = 0, frame = 0
+ 391              		@ frame_needed = 0, uses_anonymous_args = 0
+  34:My_Top/Step_Motor/Step.cpp ****     uint32_t Motor_ARR,CCR_VAL = 0;
+ 392              		.loc 1 34 1 is_stmt 0 view .LVU78
+ 393 0140 10B5     		push	{r4, lr}
+ARM GAS  /tmp/ccsH2VCs.s 			page 11
+
+
+ 394              		.cfi_def_cfa_offset 8
+ 395              		.cfi_offset 4, -8
+ 396              		.cfi_offset 14, -4
+ 397 0142 2DED028B 		vpush.64	{d8}
+ 398              		.cfi_def_cfa_offset 16
+ 399              		.cfi_offset 80, -16
+ 400              		.cfi_offset 81, -12
+ 401 0146 0446     		mov	r4, r0
+ 402 0148 B0EE408A 		vmov.f32	s16, s0
+  35:My_Top/Step_Motor/Step.cpp ****     Set_Motor_EN(true);//使能电机
+ 403              		.loc 1 35 5 is_stmt 1 view .LVU79
+ 404              	.LVL33:
+  36:My_Top/Step_Motor/Step.cpp ****     if(DutyCycle>1.0f || DutyCycle<0.0f) DutyCycle = 0.5f; 
+ 405              		.loc 1 36 5 view .LVU80
+  36:My_Top/Step_Motor/Step.cpp ****     if(DutyCycle>1.0f || DutyCycle<0.0f) DutyCycle = 0.5f; 
+ 406              		.loc 1 36 17 is_stmt 0 view .LVU81
+ 407 014c 0121     		movs	r1, #1
+ 408 014e FFF7FEFF 		bl	_ZN10Step_Motor12Set_Motor_ENEb
+ 409              	.LVL34:
+  37:My_Top/Step_Motor/Step.cpp ****     Motor_ARR = __HAL_TIM_GET_AUTORELOAD(htim_);
+ 410              		.loc 1 37 5 is_stmt 1 view .LVU82
+ 411 0152 F7EE007A 		vmov.f32	s15, #1.0e+0
+ 412 0156 B4EEE78A 		vcmpe.f32	s16, s15
+ 413 015a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 414 015e 19DD     		ble	.L39
+  37:My_Top/Step_Motor/Step.cpp ****     Motor_ARR = __HAL_TIM_GET_AUTORELOAD(htim_);
+ 415              		.loc 1 37 52 is_stmt 0 discriminator 3 view .LVU83
+ 416 0160 B6EE008A 		vmov.f32	s16, #5.0e-1
+ 417              	.LVL35:
+ 418              	.L27:
+  38:My_Top/Step_Motor/Step.cpp ****     CCR_VAL = (uint32_t)(Motor_ARR*DutyCycle);
+ 419              		.loc 1 38 5 is_stmt 1 view .LVU84
+  38:My_Top/Step_Motor/Step.cpp ****     CCR_VAL = (uint32_t)(Motor_ARR*DutyCycle);
+ 420              		.loc 1 38 17 is_stmt 0 view .LVU85
+ 421 0164 2369     		ldr	r3, [r4, #16]
+ 422 0166 1A68     		ldr	r2, [r3]
+  38:My_Top/Step_Motor/Step.cpp ****     CCR_VAL = (uint32_t)(Motor_ARR*DutyCycle);
+ 423              		.loc 1 38 15 view .LVU86
+ 424 0168 D2ED0B7A 		vldr.32	s15, [r2, #44]	@ int
+ 425              	.LVL36:
+  39:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, CCR_VAL);
+ 426              		.loc 1 39 5 is_stmt 1 view .LVU87
+  39:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, CCR_VAL);
+ 427              		.loc 1 39 35 is_stmt 0 view .LVU88
+ 428 016c F8EE677A 		vcvt.f32.u32	s15, s15
+ 429              	.LVL37:
+  39:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, CCR_VAL);
+ 430              		.loc 1 39 35 view .LVU89
+ 431 0170 27EE880A 		vmul.f32	s0, s15, s16
+  39:My_Top/Step_Motor/Step.cpp ****     __HAL_TIM_SET_COMPARE(htim_, channel_, CCR_VAL);
+ 432              		.loc 1 39 13 view .LVU90
+ 433 0174 BCEEC00A 		vcvt.u32.f32	s0, s0
+ 434              	.LVL38:
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 435              		.loc 1 40 5 is_stmt 1 view .LVU91
+ 436 0178 6369     		ldr	r3, [r4, #20]
+ 437 017a 102B     		cmp	r3, #16
+ARM GAS  /tmp/ccsH2VCs.s 			page 12
+
+
+ 438 017c 21D8     		bhi	.L28
+ 439 017e DFE803F0 		tbb	[pc, r3]
+ 440              	.L30:
+ 441 0182 11       		.byte	(.L34-.L30)/2
+ 442 0183 20       		.byte	(.L28-.L30)/2
+ 443 0184 20       		.byte	(.L28-.L30)/2
+ 444 0185 20       		.byte	(.L28-.L30)/2
+ 445 0186 14       		.byte	(.L33-.L30)/2
+ 446 0187 20       		.byte	(.L28-.L30)/2
+ 447 0188 20       		.byte	(.L28-.L30)/2
+ 448 0189 20       		.byte	(.L28-.L30)/2
+ 449 018a 17       		.byte	(.L32-.L30)/2
+ 450 018b 20       		.byte	(.L28-.L30)/2
+ 451 018c 20       		.byte	(.L28-.L30)/2
+ 452 018d 20       		.byte	(.L28-.L30)/2
+ 453 018e 1A       		.byte	(.L31-.L30)/2
+ 454 018f 20       		.byte	(.L28-.L30)/2
+ 455 0190 20       		.byte	(.L28-.L30)/2
+ 456 0191 20       		.byte	(.L28-.L30)/2
+ 457 0192 1D       		.byte	(.L29-.L30)/2
+ 458              	.LVL39:
+ 459 0193 00       		.p2align 1
+ 460              	.L39:
+  37:My_Top/Step_Motor/Step.cpp ****     Motor_ARR = __HAL_TIM_GET_AUTORELOAD(htim_);
+ 461              		.loc 1 37 23 is_stmt 0 discriminator 2 view .LVU92
+ 462 0194 B5EEC08A 		vcmpe.f32	s16, #0
+ 463 0198 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 464 019c E2D5     		bpl	.L27
+  37:My_Top/Step_Motor/Step.cpp ****     Motor_ARR = __HAL_TIM_GET_AUTORELOAD(htim_);
+ 465              		.loc 1 37 52 discriminator 3 view .LVU93
+ 466 019e B6EE008A 		vmov.f32	s16, #5.0e-1
+ 467              	.LVL40:
+  37:My_Top/Step_Motor/Step.cpp ****     Motor_ARR = __HAL_TIM_GET_AUTORELOAD(htim_);
+ 468              		.loc 1 37 52 discriminator 3 view .LVU94
+ 469 01a2 DFE7     		b	.L27
+ 470              	.LVL41:
+ 471              	.L34:
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 472              		.loc 1 40 5 discriminator 1 view .LVU95
+ 473 01a4 82ED0D0A 		vstr.32	s0, [r2, #52]	@ int
+ 474 01a8 0DE0     		b	.L26
+ 475              	.L33:
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 476              		.loc 1 40 5 discriminator 3 view .LVU96
+ 477 01aa 82ED0E0A 		vstr.32	s0, [r2, #56]	@ int
+ 478 01ae 0AE0     		b	.L26
+ 479              	.L32:
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 480              		.loc 1 40 5 discriminator 5 view .LVU97
+ 481 01b0 82ED0F0A 		vstr.32	s0, [r2, #60]	@ int
+ 482 01b4 07E0     		b	.L26
+ 483              	.L31:
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 484              		.loc 1 40 5 discriminator 7 view .LVU98
+ 485 01b6 82ED100A 		vstr.32	s0, [r2, #64]	@ int
+ 486 01ba 04E0     		b	.L26
+ 487              	.L29:
+ARM GAS  /tmp/ccsH2VCs.s 			page 13
+
+
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 488              		.loc 1 40 5 discriminator 9 view .LVU99
+ 489 01bc 82ED120A 		vstr.32	s0, [r2, #72]	@ int
+ 490 01c0 01E0     		b	.L26
+ 491              	.L28:
+  40:My_Top/Step_Motor/Step.cpp **** }
+ 492              		.loc 1 40 5 discriminator 10 view .LVU100
+ 493 01c2 82ED130A 		vstr.32	s0, [r2, #76]	@ int
+ 494              	.L26:
+  41:My_Top/Step_Motor/Step.cpp **** 
+ 495              		.loc 1 41 1 view .LVU101
+ 496 01c6 BDEC028B 		vldm	sp!, {d8}
+ 497              		.cfi_restore 80
+ 498              		.cfi_restore 81
+ 499              		.cfi_def_cfa_offset 8
+ 500              	.LVL42:
+  41:My_Top/Step_Motor/Step.cpp **** 
+ 501              		.loc 1 41 1 view .LVU102
+ 502 01ca 10BD     		pop	{r4, pc}
+  41:My_Top/Step_Motor/Step.cpp **** 
+ 503              		.loc 1 41 1 view .LVU103
+ 504              		.cfi_endproc
+ 505              	.LFE142:
+ 507              		.align	1
+ 508              		.global	_ZN10Step_Motor10Motor_InitEv
+ 509              		.syntax unified
+ 510              		.thumb
+ 511              		.thumb_func
+ 513              	_ZN10Step_Motor10Motor_InitEv:
+ 514              	.LVL43:
+ 515              	.LFB145:
+  63:My_Top/Step_Motor/Step.cpp ****     Set_Motor_Frequency(motor_frequency); //默认100Hz频率
+ 516              		.loc 1 63 1 is_stmt 1 view -0
+ 517              		.cfi_startproc
+ 518              		@ args = 0, pretend = 0, frame = 0
+ 519              		@ frame_needed = 0, uses_anonymous_args = 0
+  63:My_Top/Step_Motor/Step.cpp ****     Set_Motor_Frequency(motor_frequency); //默认100Hz频率
+ 520              		.loc 1 63 1 is_stmt 0 view .LVU105
+ 521 01cc 10B5     		push	{r4, lr}
+ 522              		.cfi_def_cfa_offset 8
+ 523              		.cfi_offset 4, -8
+ 524              		.cfi_offset 14, -4
+ 525 01ce 0446     		mov	r4, r0
+  64:My_Top/Step_Motor/Step.cpp ****     Set_Motor_DTR(motor_direction);
+ 526              		.loc 1 64 5 is_stmt 1 view .LVU106
+  64:My_Top/Step_Motor/Step.cpp ****     Set_Motor_DTR(motor_direction);
+ 527              		.loc 1 64 24 is_stmt 0 view .LVU107
+ 528 01d0 C188     		ldrh	r1, [r0, #6]
+ 529 01d2 FFF7FEFF 		bl	_ZN10Step_Motor19Set_Motor_FrequencyEt
+ 530              	.LVL44:
+  65:My_Top/Step_Motor/Step.cpp ****     Set_Motor_DutyCycle(motor_duty_cycle);
+ 531              		.loc 1 65 5 is_stmt 1 view .LVU108
+  65:My_Top/Step_Motor/Step.cpp ****     Set_Motor_DutyCycle(motor_duty_cycle);
+ 532              		.loc 1 65 18 is_stmt 0 view .LVU109
+ 533 01d6 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 534 01d8 2046     		mov	r0, r4
+ 535 01da FFF7FEFF 		bl	_ZN10Step_Motor13Set_Motor_DTREb
+ARM GAS  /tmp/ccsH2VCs.s 			page 14
+
+
+ 536              	.LVL45:
+  66:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_Base_Start_IT(htim_); //启动定时器周期中断 
+ 537              		.loc 1 66 5 is_stmt 1 view .LVU110
+  66:My_Top/Step_Motor/Step.cpp ****     HAL_TIM_Base_Start_IT(htim_); //启动定时器周期中断 
+ 538              		.loc 1 66 24 is_stmt 0 view .LVU111
+ 539 01de 94ED020A 		vldr.32	s0, [r4, #8]
+ 540 01e2 2046     		mov	r0, r4
+ 541 01e4 FFF7FEFF 		bl	_ZN10Step_Motor19Set_Motor_DutyCycleEf
+ 542              	.LVL46:
+  67:My_Top/Step_Motor/Step.cpp ****     // 根据实例绑定不同的定时器周期结束回调 
+ 543              		.loc 1 67 5 is_stmt 1 view .LVU112
+  67:My_Top/Step_Motor/Step.cpp ****     // 根据实例绑定不同的定时器周期结束回调 
+ 544              		.loc 1 67 26 is_stmt 0 view .LVU113
+ 545 01e8 2069     		ldr	r0, [r4, #16]
+ 546 01ea FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+ 547              	.LVL47:
+  69:My_Top/Step_Motor/Step.cpp ****         htim_->PeriodElapsedCallback = M1_Tim_Callback;
+ 548              		.loc 1 69 5 is_stmt 1 view .LVU114
+ 549 01ee 084B     		ldr	r3, .L46
+ 550 01f0 9C42     		cmp	r4, r3
+ 551 01f2 03D0     		beq	.L44
+  71:My_Top/Step_Motor/Step.cpp ****         htim_->PeriodElapsedCallback = M2_Tim_Callback;
+ 552              		.loc 1 71 10 view .LVU115
+ 553 01f4 074B     		ldr	r3, .L46+4
+ 554 01f6 9C42     		cmp	r4, r3
+ 555 01f8 05D0     		beq	.L45
+ 556              	.L40:
+  73:My_Top/Step_Motor/Step.cpp **** 
+ 557              		.loc 1 73 1 is_stmt 0 view .LVU116
+ 558 01fa 10BD     		pop	{r4, pc}
+ 559              	.LVL48:
+ 560              	.L44:
+  70:My_Top/Step_Motor/Step.cpp ****     else if (this == &Motor_M2)
+ 561              		.loc 1 70 9 is_stmt 1 view .LVU117
+ 562 01fc 2369     		ldr	r3, [r4, #16]
+  70:My_Top/Step_Motor/Step.cpp ****     else if (this == &Motor_M2)
+ 563              		.loc 1 70 38 is_stmt 0 view .LVU118
+ 564 01fe 064A     		ldr	r2, .L46+8
+ 565 0200 C3F88420 		str	r2, [r3, #132]
+ 566 0204 F9E7     		b	.L40
+ 567              	.L45:
+  72:My_Top/Step_Motor/Step.cpp **** }
+ 568              		.loc 1 72 9 is_stmt 1 view .LVU119
+ 569 0206 2369     		ldr	r3, [r4, #16]
+  72:My_Top/Step_Motor/Step.cpp **** }
+ 570              		.loc 1 72 38 is_stmt 0 view .LVU120
+ 571 0208 044A     		ldr	r2, .L46+12
+ 572 020a C3F88420 		str	r2, [r3, #132]
+  73:My_Top/Step_Motor/Step.cpp **** 
+ 573              		.loc 1 73 1 view .LVU121
+ 574 020e F4E7     		b	.L40
+ 575              	.L47:
+ 576              		.align	2
+ 577              	.L46:
+ 578 0210 00000000 		.word	.LANCHOR0
+ 579 0214 28000000 		.word	.LANCHOR0+40
+ 580 0218 00000000 		.word	_ZL15M1_Tim_CallbackP19__TIM_HandleTypeDef
+ARM GAS  /tmp/ccsH2VCs.s 			page 15
+
+
+ 581 021c 00000000 		.word	_ZL15M2_Tim_CallbackP19__TIM_HandleTypeDef
+ 582              		.cfi_endproc
+ 583              	.LFE145:
+ 585              		.align	1
+ 586              		.global	_ZN10Step_Motor12Step_HandlerEv
+ 587              		.syntax unified
+ 588              		.thumb
+ 589              		.thumb_func
+ 591              	_ZN10Step_Motor12Step_HandlerEv:
+ 592              	.LVL49:
+ 593              	.LFB146:
+  77:My_Top/Step_Motor/Step.cpp ****     motor_step_cnt++;                     // 每来一次中断 = 走了一步，步数+1
+ 594              		.loc 1 77 1 is_stmt 1 view -0
+ 595              		.cfi_startproc
+ 596              		@ args = 0, pretend = 0, frame = 0
+ 597              		@ frame_needed = 0, uses_anonymous_args = 0
+  77:My_Top/Step_Motor/Step.cpp ****     motor_step_cnt++;                     // 每来一次中断 = 走了一步，步数+1
+ 598              		.loc 1 77 1 is_stmt 0 view .LVU123
+ 599 0220 08B5     		push	{r3, lr}
+ 600              		.cfi_def_cfa_offset 8
+ 601              		.cfi_offset 3, -8
+ 602              		.cfi_offset 14, -4
+  78:My_Top/Step_Motor/Step.cpp **** 
+ 603              		.loc 1 78 5 is_stmt 1 view .LVU124
+ 604 0222 0368     		ldr	r3, [r0]
+  78:My_Top/Step_Motor/Step.cpp **** 
+ 605              		.loc 1 78 19 is_stmt 0 view .LVU125
+ 606 0224 0133     		adds	r3, r3, #1
+ 607 0226 0360     		str	r3, [r0]
+  80:My_Top/Step_Motor/Step.cpp ****     {
+ 608              		.loc 1 80 5 is_stmt 1 view .LVU126
+  80:My_Top/Step_Motor/Step.cpp ****     {
+ 609              		.loc 1 80 13 is_stmt 0 view .LVU127
+ 610 0228 027B     		ldrb	r2, [r0, #12]	@ zero_extendqisi2
+  80:My_Top/Step_Motor/Step.cpp ****     {
+ 611              		.loc 1 80 5 view .LVU128
+ 612 022a 1AB9     		cbnz	r2, .L48
+  82:My_Top/Step_Motor/Step.cpp ****             if (motor_step_cnt >= 2300) { //极限2300
+ 613              		.loc 1 82 9 is_stmt 1 view .LVU129
+  83:My_Top/Step_Motor/Step.cpp ****                 motor_step_cnt = 0;       // 清零步数，重新计数
+ 614              		.loc 1 83 13 view .LVU130
+ 615 022c 40F6FB02 		movw	r2, #2299
+ 616 0230 9342     		cmp	r3, r2
+ 617 0232 00D8     		bhi	.L51
+ 618              	.LVL50:
+ 619              	.L48:
+ 620              		.loc 1 95 1 is_stmt 0 view .LVU131
+ 621 0234 08BD     		pop	{r3, pc}
+ 622              	.LVL51:
+ 623              	.L51:
+  84:My_Top/Step_Motor/Step.cpp ****                 motor_direction = !motor_direction;   // 反转方向
+ 624              		.loc 1 84 17 is_stmt 1 view .LVU132
+  84:My_Top/Step_Motor/Step.cpp ****                 motor_direction = !motor_direction;   // 反转方向
+ 625              		.loc 1 84 32 is_stmt 0 view .LVU133
+ 626 0236 0023     		movs	r3, #0
+ 627 0238 0360     		str	r3, [r0]
+  85:My_Top/Step_Motor/Step.cpp ****                 Set_Motor_DTR(motor_direction);       // 写DIR引脚（内部会停PWM→设DIR→
+ARM GAS  /tmp/ccsH2VCs.s 			page 16
+
+
+ 628              		.loc 1 85 17 is_stmt 1 view .LVU134
+  85:My_Top/Step_Motor/Step.cpp ****                 Set_Motor_DTR(motor_direction);       // 写DIR引脚（内部会停PWM→设DIR→
+ 629              		.loc 1 85 36 is_stmt 0 view .LVU135
+ 630 023a 0179     		ldrb	r1, [r0, #4]	@ zero_extendqisi2
+  85:My_Top/Step_Motor/Step.cpp ****                 Set_Motor_DTR(motor_direction);       // 写DIR引脚（内部会停PWM→设DIR→
+ 631              		.loc 1 85 35 view .LVU136
+ 632 023c 81F00101 		eor	r1, r1, #1
+  85:My_Top/Step_Motor/Step.cpp ****                 Set_Motor_DTR(motor_direction);       // 写DIR引脚（内部会停PWM→设DIR→
+ 633              		.loc 1 85 33 view .LVU137
+ 634 0240 0171     		strb	r1, [r0, #4]
+  86:My_Top/Step_Motor/Step.cpp ****             }
+ 635              		.loc 1 86 17 is_stmt 1 view .LVU138
+  86:My_Top/Step_Motor/Step.cpp ****             }
+ 636              		.loc 1 86 30 is_stmt 0 view .LVU139
+ 637 0242 FFF7FEFF 		bl	_ZN10Step_Motor13Set_Motor_DTREb
+ 638              	.LVL52:
+ 639              		.loc 1 95 1 view .LVU140
+ 640 0246 F5E7     		b	.L48
+ 641              		.cfi_endproc
+ 642              	.LFE146:
+ 644              		.align	1
+ 645              		.syntax unified
+ 646              		.thumb
+ 647              		.thumb_func
+ 649              	_ZL15M2_Tim_CallbackP19__TIM_HandleTypeDef:
+ 650              	.LVL53:
+ 651              	.LFB144:
+  56:My_Top/Step_Motor/Step.cpp ****     if(htim->Instance == M2_STEP_TIM) // 判断是否是当前定时器中断
+ 652              		.loc 1 56 1 is_stmt 1 view -0
+ 653              		.cfi_startproc
+ 654              		@ args = 0, pretend = 0, frame = 0
+ 655              		@ frame_needed = 0, uses_anonymous_args = 0
+  56:My_Top/Step_Motor/Step.cpp ****     if(htim->Instance == M2_STEP_TIM) // 判断是否是当前定时器中断
+ 656              		.loc 1 56 1 is_stmt 0 view .LVU142
+ 657 0248 08B5     		push	{r3, lr}
+ 658              		.cfi_def_cfa_offset 8
+ 659              		.cfi_offset 3, -8
+ 660              		.cfi_offset 14, -4
+  57:My_Top/Step_Motor/Step.cpp ****     {
+ 661              		.loc 1 57 5 is_stmt 1 view .LVU143
+  57:My_Top/Step_Motor/Step.cpp ****     {
+ 662              		.loc 1 57 14 is_stmt 0 view .LVU144
+ 663 024a 0368     		ldr	r3, [r0]
+  57:My_Top/Step_Motor/Step.cpp ****     {
+ 664              		.loc 1 57 5 view .LVU145
+ 665 024c B3F1804F 		cmp	r3, #1073741824
+ 666 0250 00D0     		beq	.L55
+ 667              	.LVL54:
+ 668              	.L52:
+  61:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Motor_Init()
+ 669              		.loc 1 61 1 view .LVU146
+ 670 0252 08BD     		pop	{r3, pc}
+ 671              	.LVL55:
+ 672              	.L55:
+  59:My_Top/Step_Motor/Step.cpp ****     }
+ 673              		.loc 1 59 9 is_stmt 1 view .LVU147
+  59:My_Top/Step_Motor/Step.cpp ****     }
+ARM GAS  /tmp/ccsH2VCs.s 			page 17
+
+
+ 674              		.loc 1 59 30 is_stmt 0 view .LVU148
+ 675 0254 0148     		ldr	r0, .L56
+ 676              	.LVL56:
+  59:My_Top/Step_Motor/Step.cpp ****     }
+ 677              		.loc 1 59 30 view .LVU149
+ 678 0256 FFF7FEFF 		bl	_ZN10Step_Motor12Step_HandlerEv
+ 679              	.LVL57:
+  61:My_Top/Step_Motor/Step.cpp **** void Step_Motor::Motor_Init()
+ 680              		.loc 1 61 1 view .LVU150
+ 681 025a FAE7     		b	.L52
+ 682              	.L57:
+ 683              		.align	2
+ 684              	.L56:
+ 685 025c 28000000 		.word	.LANCHOR0+40
+ 686              		.cfi_endproc
+ 687              	.LFE144:
+ 689              		.align	1
+ 690              		.syntax unified
+ 691              		.thumb
+ 692              		.thumb_func
+ 694              	_ZL15M1_Tim_CallbackP19__TIM_HandleTypeDef:
+ 695              	.LVL58:
+ 696              	.LFB143:
+  47:My_Top/Step_Motor/Step.cpp ****     if(htim->Instance == M1_STEP_TIM) // 判断是否是当前定时器中断
+ 697              		.loc 1 47 1 is_stmt 1 view -0
+ 698              		.cfi_startproc
+ 699              		@ args = 0, pretend = 0, frame = 0
+ 700              		@ frame_needed = 0, uses_anonymous_args = 0
+  47:My_Top/Step_Motor/Step.cpp ****     if(htim->Instance == M1_STEP_TIM) // 判断是否是当前定时器中断
+ 701              		.loc 1 47 1 is_stmt 0 view .LVU152
+ 702 0260 08B5     		push	{r3, lr}
+ 703              		.cfi_def_cfa_offset 8
+ 704              		.cfi_offset 3, -8
+ 705              		.cfi_offset 14, -4
+  48:My_Top/Step_Motor/Step.cpp ****     {
+ 706              		.loc 1 48 5 is_stmt 1 view .LVU153
+  48:My_Top/Step_Motor/Step.cpp ****     {
+ 707              		.loc 1 48 14 is_stmt 0 view .LVU154
+ 708 0262 0268     		ldr	r2, [r0]
+  48:My_Top/Step_Motor/Step.cpp ****     {
+ 709              		.loc 1 48 5 view .LVU155
+ 710 0264 034B     		ldr	r3, .L62
+ 711 0266 9A42     		cmp	r2, r3
+ 712 0268 00D0     		beq	.L61
+ 713              	.LVL59:
+ 714              	.L58:
+  52:My_Top/Step_Motor/Step.cpp **** 
+ 715              		.loc 1 52 1 view .LVU156
+ 716 026a 08BD     		pop	{r3, pc}
+ 717              	.LVL60:
+ 718              	.L61:
+  50:My_Top/Step_Motor/Step.cpp ****     }
+ 719              		.loc 1 50 9 is_stmt 1 view .LVU157
+  50:My_Top/Step_Motor/Step.cpp ****     }
+ 720              		.loc 1 50 30 is_stmt 0 view .LVU158
+ 721 026c 0248     		ldr	r0, .L62+4
+ 722              	.LVL61:
+ARM GAS  /tmp/ccsH2VCs.s 			page 18
+
+
+  50:My_Top/Step_Motor/Step.cpp ****     }
+ 723              		.loc 1 50 30 view .LVU159
+ 724 026e FFF7FEFF 		bl	_ZN10Step_Motor12Step_HandlerEv
+ 725              	.LVL62:
+  52:My_Top/Step_Motor/Step.cpp **** 
+ 726              		.loc 1 52 1 view .LVU160
+ 727 0272 FAE7     		b	.L58
+ 728              	.L63:
+ 729              		.align	2
+ 730              	.L62:
+ 731 0274 00040040 		.word	1073742848
+ 732 0278 00000000 		.word	.LANCHOR0
+ 733              		.cfi_endproc
+ 734              	.LFE143:
+ 736              		.align	1
+ 737              		.syntax unified
+ 738              		.thumb
+ 739              		.thumb_func
+ 741              	_GLOBAL__sub_I_Motor_M1:
+ 742              	.LFB148:
+ 743              		.loc 1 95 1 is_stmt 1 view -0
+ 744              		.cfi_startproc
+ 745              		@ args = 0, pretend = 0, frame = 0
+ 746              		@ frame_needed = 0, uses_anonymous_args = 0
+ 747 027c 08B5     		push	{r3, lr}
+ 748              		.cfi_def_cfa_offset 8
+ 749              		.cfi_offset 3, -8
+ 750              		.cfi_offset 14, -4
+ 751              		.loc 1 95 1 is_stmt 0 view .LVU162
+ 752 027e FFF7BFFE 		bl	_Z41__static_initialization_and_destruction_0v
+ 753              	.LVL63:
+ 754 0282 08BD     		pop	{r3, pc}
+ 755              		.cfi_endproc
+ 756              	.LFE148:
+ 758              		.section	.init_array,"aw",%init_array
+ 759              		.align	2
+ 760 0000 00000000 		.word	_GLOBAL__sub_I_Motor_M1(target1)
+ 761              		.global	Motor_M2
+ 762              		.global	Motor_M1
+ 763              		.bss
+ 764              		.align	2
+ 765              		.set	.LANCHOR0,. + 0
+ 768              	Motor_M1:
+ 769 0000 00000000 		.space	40
+ 769      00000000 
+ 769      00000000 
+ 769      00000000 
+ 769      00000000 
+ 772              	Motor_M2:
+ 773 0028 00000000 		.space	40
+ 773      00000000 
+ 773      00000000 
+ 773      00000000 
+ 773      00000000 
+ 774              		.text
+ 775              	.Letext0:
+ 776              		.file 3 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/machine/_default_types.h"
+ARM GAS  /tmp/ccsH2VCs.s 			page 19
+
+
+ 777              		.file 4 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/sys/_stdint.h"
+ 778              		.file 5 "Drivers/CMSIS/Device/ST/STM32G4xx/Include/stm32g474xx.h"
+ 779              		.file 6 "Drivers/CMSIS/Device/ST/STM32G4xx/Include/stm32g4xx.h"
+ 780              		.file 7 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_def.h"
+ 781              		.file 8 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_gpio.h"
+ 782              		.file 9 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_dma.h"
+ 783              		.file 10 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h"
+ 784              		.file 11 "Core/Inc/tim.h"
+ 785              		.file 12 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
+ 786              		.file 13 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ARM GAS  /tmp/ccsH2VCs.s 			page 20
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 Step.cpp
+     /tmp/ccsH2VCs.s:20     .text:00000000 $t
+     /tmp/ccsH2VCs.s:25     .text:00000000 _Z41__static_initialization_and_destruction_0v
+     /tmp/ccsH2VCs.s:111    .text:00000064 $d
+     /tmp/ccsH2VCs.s:118    .text:00000074 $t
+     /tmp/ccsH2VCs.s:124    .text:00000074 _ZN10Step_Motor13Set_Motor_DTREb
+     /tmp/ccsH2VCs.s:203    .text:000000a6 _ZN10Step_Motor12Set_Motor_ENEb
+     /tmp/ccsH2VCs.s:261    .text:000000cc _ZN10Step_Motor19Set_Motor_FrequencyEt
+     /tmp/ccsH2VCs.s:293    .text:000000ee $d
+     /tmp/ccsH2VCs.s:375    .text:0000013c $d
+     /tmp/ccsH2VCs.s:379    .text:00000140 $t
+     /tmp/ccsH2VCs.s:385    .text:00000140 _ZN10Step_Motor19Set_Motor_DutyCycleEf
+     /tmp/ccsH2VCs.s:441    .text:00000182 $d
+     /tmp/ccsH2VCs.s:513    .text:000001cc _ZN10Step_Motor10Motor_InitEv
+     /tmp/ccsH2VCs.s:578    .text:00000210 $d
+     /tmp/ccsH2VCs.s:694    .text:00000260 _ZL15M1_Tim_CallbackP19__TIM_HandleTypeDef
+     /tmp/ccsH2VCs.s:649    .text:00000248 _ZL15M2_Tim_CallbackP19__TIM_HandleTypeDef
+     /tmp/ccsH2VCs.s:585    .text:00000220 $t
+     /tmp/ccsH2VCs.s:591    .text:00000220 _ZN10Step_Motor12Step_HandlerEv
+     /tmp/ccsH2VCs.s:685    .text:0000025c $d
+     /tmp/ccsH2VCs.s:689    .text:00000260 $t
+     /tmp/ccsH2VCs.s:731    .text:00000274 $d
+     /tmp/ccsH2VCs.s:736    .text:0000027c $t
+     /tmp/ccsH2VCs.s:741    .text:0000027c _GLOBAL__sub_I_Motor_M1
+     /tmp/ccsH2VCs.s:759    .init_array:00000000 $d
+     /tmp/ccsH2VCs.s:772    .bss:00000028 Motor_M2
+     /tmp/ccsH2VCs.s:768    .bss:00000000 Motor_M1
+     /tmp/ccsH2VCs.s:764    .bss:00000000 $d
+     /tmp/ccsH2VCs.s:310    .text:000000ff $d
+     /tmp/ccsH2VCs.s:310    .text:00000100 $t
+     /tmp/ccsH2VCs.s:459    .text:00000193 $d
+     /tmp/ccsH2VCs.s:459    .text:00000194 $t
+
+UNDEFINED SYMBOLS
+htim3
+htim2
+HAL_TIM_PWM_Stop
+HAL_GPIO_WritePin
+HAL_TIM_PWM_Start
+vTaskDelay
+HAL_TIM_Base_Start_IT

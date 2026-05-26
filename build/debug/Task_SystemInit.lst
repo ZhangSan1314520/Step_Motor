@@ -1,0 +1,335 @@
+ARM GAS  /tmp/ccHuV0Dv.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"Task_SystemInit.cpp"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "My_Top/Task/Task_SystemInit.cpp"
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	_ZL11cordic_initv:
+  26              	.LFB1114:
+  27              		.file 2 "Lib/compute/ex_math.hpp"
+   1:Lib/compute/ex_math.hpp **** #pragma once
+   2:Lib/compute/ex_math.hpp **** 
+   3:Lib/compute/ex_math.hpp **** #include <stdint.h>
+   4:Lib/compute/ex_math.hpp **** 
+   5:Lib/compute/ex_math.hpp **** #define M_SQRT3_2 0.86602540378443864676372317075294f   //√3/2
+   6:Lib/compute/ex_math.hpp **** #define M_SQRT3_3 0.57735026918962576450914878050196f   //√3/3  
+   7:Lib/compute/ex_math.hpp **** #define M_2SQRT3_3 1.1547005383792515290182975610039f   //2*√3/3 
+   8:Lib/compute/ex_math.hpp **** #define M_2PI 6.283185307179586476925286766559f   //2*pi
+   9:Lib/compute/ex_math.hpp **** 
+  10:Lib/compute/ex_math.hpp **** #include <math.h>
+  11:Lib/compute/ex_math.hpp **** 
+  12:Lib/compute/ex_math.hpp **** #include "fast_sin.h"
+  13:Lib/compute/ex_math.hpp **** 
+  14:Lib/compute/ex_math.hpp **** #define constraint_value(x, min, max) ((x) < (min) ? (min) : ((x) > (max) ? (max) : (x)))
+  15:Lib/compute/ex_math.hpp **** #define min_value(x, y) ((x) < (y) ? (x) : (y))
+  16:Lib/compute/ex_math.hpp **** #define max_value(x, y) ((x) > (y) ? (x) : (y))
+  17:Lib/compute/ex_math.hpp **** #define deg2rad(x) ((x) * (M_PI / 180.0f)) //0-360角度转换为弧度
+  18:Lib/compute/ex_math.hpp **** #define rad2deg(x) ((x) * (180.0f / M_PI)) //弧度转换为0-360角度
+  19:Lib/compute/ex_math.hpp **** #define rad2q31(x) (int32_t)((x) * (float)(2147483648.0f / M_PI))
+  20:Lib/compute/ex_math.hpp **** #define q31_2rad(x) (float)((x) * (float)(M_PI / 2147483648.0f))
+  21:Lib/compute/ex_math.hpp **** 
+  22:Lib/compute/ex_math.hpp **** // 表达式语句的值 = 最后一条语句的值
+  23:Lib/compute/ex_math.hpp **** #define My_normalizeAngle(angle) ({ \
+  24:Lib/compute/ex_math.hpp ****     float a__ = fmodf((angle), M_TWOPI); \
+  25:Lib/compute/ex_math.hpp ****     a__ >= 0 ? a__ : (a__ + M_TWOPI); \
+  26:Lib/compute/ex_math.hpp **** }) //将输入的角度限制在0到2π范围内 
+  27:Lib/compute/ex_math.hpp **** 
+  28:Lib/compute/ex_math.hpp **** #define wrap_to_PI(a) ({ \
+  29:Lib/compute/ex_math.hpp ****     float r__ = fmodf((a) + M_PI, M_2PI); \
+  30:Lib/compute/ex_math.hpp ****     if (r__ < 0) r__ += M_2PI; \
+  31:Lib/compute/ex_math.hpp ****     r__ - M_PI; \
+ARM GAS  /tmp/ccHuV0Dv.s 			page 2
+
+
+  32:Lib/compute/ex_math.hpp **** }) //将输入的角度限制在-π到π范围内
+  33:Lib/compute/ex_math.hpp **** 
+  34:Lib/compute/ex_math.hpp **** 
+  35:Lib/compute/ex_math.hpp **** 
+  36:Lib/compute/ex_math.hpp **** 
+  37:Lib/compute/ex_math.hpp **** enum class FilterType : uint8_t
+  38:Lib/compute/ex_math.hpp **** {
+  39:Lib/compute/ex_math.hpp ****     None,
+  40:Lib/compute/ex_math.hpp ****     Window,
+  41:Lib/compute/ex_math.hpp ****     Lowpass,
+  42:Lib/compute/ex_math.hpp ****     Average
+  43:Lib/compute/ex_math.hpp **** };
+  44:Lib/compute/ex_math.hpp **** 
+  45:Lib/compute/ex_math.hpp **** class WindowFilter
+  46:Lib/compute/ex_math.hpp **** {
+  47:Lib/compute/ex_math.hpp **** public:
+  48:Lib/compute/ex_math.hpp ****     bool init(uint8_t win_size);
+  49:Lib/compute/ex_math.hpp ****     float filter(float value);
+  50:Lib/compute/ex_math.hpp ****     void clear(void);
+  51:Lib/compute/ex_math.hpp **** 
+  52:Lib/compute/ex_math.hpp ****     inline uint8_t get_count(void) { return count; }
+  53:Lib/compute/ex_math.hpp ****     inline float get_sum(void) { return sum; }
+  54:Lib/compute/ex_math.hpp ****     inline float get_avg(void) { return avg; }
+  55:Lib/compute/ex_math.hpp **** 
+  56:Lib/compute/ex_math.hpp **** private:
+  57:Lib/compute/ex_math.hpp ****     uint8_t win_size;
+  58:Lib/compute/ex_math.hpp ****     float *pData;
+  59:Lib/compute/ex_math.hpp ****     uint8_t index;
+  60:Lib/compute/ex_math.hpp ****     uint8_t count;
+  61:Lib/compute/ex_math.hpp ****     float sum;
+  62:Lib/compute/ex_math.hpp ****     float avg;
+  63:Lib/compute/ex_math.hpp **** };
+  64:Lib/compute/ex_math.hpp **** 
+  65:Lib/compute/ex_math.hpp **** class LowpassFilter
+  66:Lib/compute/ex_math.hpp **** {
+  67:Lib/compute/ex_math.hpp **** public:
+  68:Lib/compute/ex_math.hpp ****     void init(float alpha = 0.2f);
+  69:Lib/compute/ex_math.hpp ****     float filter(float value);
+  70:Lib/compute/ex_math.hpp ****     float filter_with_alpha(float value, float alpha);
+  71:Lib/compute/ex_math.hpp ****     void clear(void);
+  72:Lib/compute/ex_math.hpp ****     void set_alpha(float alpha) { _alpha = alpha; }
+  73:Lib/compute/ex_math.hpp **** 
+  74:Lib/compute/ex_math.hpp **** private:
+  75:Lib/compute/ex_math.hpp ****     float _alpha;
+  76:Lib/compute/ex_math.hpp ****     float _prev_value;
+  77:Lib/compute/ex_math.hpp **** };
+  78:Lib/compute/ex_math.hpp **** 
+  79:Lib/compute/ex_math.hpp **** class AvgFilter
+  80:Lib/compute/ex_math.hpp **** {
+  81:Lib/compute/ex_math.hpp **** public:
+  82:Lib/compute/ex_math.hpp ****     bool init(uint8_t win_size);
+  83:Lib/compute/ex_math.hpp ****     float filter(float value);
+  84:Lib/compute/ex_math.hpp ****     void clear(void);
+  85:Lib/compute/ex_math.hpp **** 
+  86:Lib/compute/ex_math.hpp ****     inline uint8_t get_count(void) { return _count; }
+  87:Lib/compute/ex_math.hpp ****     inline float get_sum(void) { return _sum; }
+  88:Lib/compute/ex_math.hpp ****     inline float get_avg(void) { return _avg; }
+ARM GAS  /tmp/ccHuV0Dv.s 			page 3
+
+
+  89:Lib/compute/ex_math.hpp **** 
+  90:Lib/compute/ex_math.hpp **** private:
+  91:Lib/compute/ex_math.hpp ****     uint8_t _size;
+  92:Lib/compute/ex_math.hpp ****     float *pData;
+  93:Lib/compute/ex_math.hpp ****     uint8_t _index;
+  94:Lib/compute/ex_math.hpp ****     uint8_t _count;
+  95:Lib/compute/ex_math.hpp ****     float _sum;
+  96:Lib/compute/ex_math.hpp ****     float _avg;
+  97:Lib/compute/ex_math.hpp ****     float _max;
+  98:Lib/compute/ex_math.hpp ****     float _min;
+  99:Lib/compute/ex_math.hpp **** };
+ 100:Lib/compute/ex_math.hpp **** 
+ 101:Lib/compute/ex_math.hpp **** static inline float polynomial(float x, float *coeff, uint16_t degree)
+ 102:Lib/compute/ex_math.hpp **** {
+ 103:Lib/compute/ex_math.hpp ****     if (coeff == NULL || degree == 0)
+ 104:Lib/compute/ex_math.hpp ****         return 0.f;
+ 105:Lib/compute/ex_math.hpp **** 
+ 106:Lib/compute/ex_math.hpp ****     // 按照霍纳法则，从最高次项开始逐步计算
+ 107:Lib/compute/ex_math.hpp ****     float result = coeff[degree - 1];
+ 108:Lib/compute/ex_math.hpp ****     for (int i = degree - 2; i >= 0; i--)
+ 109:Lib/compute/ex_math.hpp ****     {
+ 110:Lib/compute/ex_math.hpp ****         result = result * x + coeff[i];
+ 111:Lib/compute/ex_math.hpp ****     }
+ 112:Lib/compute/ex_math.hpp **** 
+ 113:Lib/compute/ex_math.hpp ****     return result;
+ 114:Lib/compute/ex_math.hpp **** }
+ 115:Lib/compute/ex_math.hpp **** 
+ 116:Lib/compute/ex_math.hpp **** #include "cordic.h"
+ 117:Lib/compute/ex_math.hpp **** 
+ 118:Lib/compute/ex_math.hpp **** static inline void cordic_init(void)
+ 119:Lib/compute/ex_math.hpp **** {
+  28              		.loc 2 119 1 view -0
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 32
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32 0000 10B5     		push	{r4, lr}
+  33              		.cfi_def_cfa_offset 8
+  34              		.cfi_offset 4, -8
+  35              		.cfi_offset 14, -4
+  36 0002 88B0     		sub	sp, sp, #32
+  37              		.cfi_def_cfa_offset 40
+ 120:Lib/compute/ex_math.hpp ****     const CORDIC_ConfigTypeDef cfg = { 
+  38              		.loc 2 120 5 view .LVU1
+  39              		.loc 2 120 32 is_stmt 0 view .LVU2
+  40 0004 0DF1040C 		add	ip, sp, #4
+  41 0008 064C     		ldr	r4, .L3
+  42 000a 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+  43 000c ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+  44 0010 94E80700 		ldm	r4, {r0, r1, r2}
+  45 0014 8CE80700 		stm	ip, {r0, r1, r2}
+ 121:Lib/compute/ex_math.hpp ****         .Function = CORDIC_FUNCTION_SINE,
+ 122:Lib/compute/ex_math.hpp ****         .Scale = CORDIC_SCALE_0,
+ 123:Lib/compute/ex_math.hpp ****         .InSize = CORDIC_INSIZE_32BITS,
+ 124:Lib/compute/ex_math.hpp ****         .OutSize = CORDIC_OUTSIZE_32BITS,
+ 125:Lib/compute/ex_math.hpp ****         .NbWrite = CORDIC_NBWRITE_1,
+ 126:Lib/compute/ex_math.hpp ****         .NbRead = CORDIC_NBREAD_2,
+ 127:Lib/compute/ex_math.hpp ****         .Precision = CORDIC_PRECISION_6CYCLES};
+ARM GAS  /tmp/ccHuV0Dv.s 			page 4
+
+
+ 128:Lib/compute/ex_math.hpp **** 
+ 129:Lib/compute/ex_math.hpp ****     HAL_CORDIC_Configure(&hcordic, &cfg);
+  46              		.loc 2 129 5 is_stmt 1 view .LVU3
+  47              		.loc 2 129 25 is_stmt 0 view .LVU4
+  48 0018 01A9     		add	r1, sp, #4
+  49 001a 0348     		ldr	r0, .L3+4
+  50 001c FFF7FEFF 		bl	HAL_CORDIC_Configure
+  51              	.LVL0:
+ 130:Lib/compute/ex_math.hpp **** }
+  52              		.loc 2 130 1 view .LVU5
+  53 0020 08B0     		add	sp, sp, #32
+  54              		.cfi_def_cfa_offset 8
+  55              		@ sp needed
+  56 0022 10BD     		pop	{r4, pc}
+  57              	.L4:
+  58              		.align	2
+  59              	.L3:
+  60 0024 00000000 		.word	.LANCHOR0
+  61 0028 00000000 		.word	hcordic
+  62              		.cfi_endproc
+  63              	.LFE1114:
+  65              		.align	1
+  66              		.global	_Z15Task_SystemInitPv
+  67              		.syntax unified
+  68              		.thumb
+  69              		.thumb_func
+  71              	_Z15Task_SystemInitPv:
+  72              	.LVL1:
+  73              	.LFB1125:
+   1:My_Top/Task/Task_SystemInit.cpp **** 
+   2:My_Top/Task/Task_SystemInit.cpp **** #include "FreeRTOS.h"
+   3:My_Top/Task/Task_SystemInit.cpp **** #include "task.h"
+   4:My_Top/Task/Task_SystemInit.cpp **** #include "ex_math.hpp"
+   5:My_Top/Task/Task_SystemInit.cpp **** #include "HAL_System.hpp"
+   6:My_Top/Task/Task_SystemInit.cpp **** #include "MC_Serial.hpp"
+   7:My_Top/Task/Task_SystemInit.cpp **** #include "bsp.hpp"
+   8:My_Top/Task/Task_SystemInit.cpp **** #include "Step.hpp"
+   9:My_Top/Task/Task_SystemInit.cpp **** 
+  10:My_Top/Task/Task_SystemInit.cpp **** void Task_SystemInit(void *argument)
+  11:My_Top/Task/Task_SystemInit.cpp **** {
+  74              		.loc 1 11 1 is_stmt 1 view -0
+  75              		.cfi_startproc
+  76              		@ args = 0, pretend = 0, frame = 0
+  77              		@ frame_needed = 0, uses_anonymous_args = 0
+  78              		.loc 1 11 1 is_stmt 0 view .LVU7
+  79 002c 08B5     		push	{r3, lr}
+  80              		.cfi_def_cfa_offset 8
+  81              		.cfi_offset 3, -8
+  82              		.cfi_offset 14, -4
+  12:My_Top/Task/Task_SystemInit.cpp ****     HAL_System::init(); //初始化滴答计时器
+  83              		.loc 1 12 5 is_stmt 1 view .LVU8
+  84              		.loc 1 12 21 is_stmt 0 view .LVU9
+  85 002e FFF7FEFF 		bl	_ZN10HAL_System4initEv
+  86              	.LVL2:
+  13:My_Top/Task/Task_SystemInit.cpp ****     HAL_System::DWT_Init(); //初始化DWT，用于微秒级别的高精度计时
+  87              		.loc 1 13 5 is_stmt 1 view .LVU10
+  88              		.loc 1 13 25 is_stmt 0 view .LVU11
+ARM GAS  /tmp/ccHuV0Dv.s 			page 5
+
+
+  89 0032 FFF7FEFF 		bl	_ZN10HAL_System8DWT_InitEv
+  90              	.LVL3:
+  14:My_Top/Task/Task_SystemInit.cpp ****     cordic_init(); //初始化CORDIC库，用于计算三角函数
+  91              		.loc 1 14 5 is_stmt 1 view .LVU12
+  92              		.loc 1 14 16 is_stmt 0 view .LVU13
+  93 0036 FFF7E3FF 		bl	_ZL11cordic_initv
+  94              	.LVL4:
+  15:My_Top/Task/Task_SystemInit.cpp ****     MC_Serial::init(); //初始化串口 
+  95              		.loc 1 15 5 is_stmt 1 view .LVU14
+  96              		.loc 1 15 20 is_stmt 0 view .LVU15
+  97 003a FFF7FEFF 		bl	_ZN9MC_Serial4initEv
+  98              	.LVL5:
+  16:My_Top/Task/Task_SystemInit.cpp ****     Motor_M1.Motor_Init(); //初始化步进电机M1
+  99              		.loc 1 16 5 is_stmt 1 view .LVU16
+ 100              		.loc 1 16 24 is_stmt 0 view .LVU17
+ 101 003e 0348     		ldr	r0, .L7
+ 102 0040 FFF7FEFF 		bl	_ZN10Step_Motor10Motor_InitEv
+ 103              	.LVL6:
+  17:My_Top/Task/Task_SystemInit.cpp ****     
+  18:My_Top/Task/Task_SystemInit.cpp ****     vTaskDelete(NULL); //删除任务
+ 104              		.loc 1 18 5 is_stmt 1 view .LVU18
+ 105              		.loc 1 18 16 is_stmt 0 view .LVU19
+ 106 0044 0020     		movs	r0, #0
+ 107 0046 FFF7FEFF 		bl	vTaskDelete
+ 108              	.LVL7:
+  19:My_Top/Task/Task_SystemInit.cpp **** }
+ 109              		.loc 1 19 1 view .LVU20
+ 110 004a 08BD     		pop	{r3, pc}
+ 111              	.L8:
+ 112              		.align	2
+ 113              	.L7:
+ 114 004c 00000000 		.word	Motor_M1
+ 115              		.cfi_endproc
+ 116              	.LFE1125:
+ 118              		.section	.rodata
+ 119              		.align	2
+ 120              		.set	.LANCHOR0,. + 0
+ 121              	.LC0:
+ 122 0000 01000000 		.word	1
+ 123 0004 00000000 		.word	0
+ 124 0008 00000000 		.word	0
+ 125 000c 00000000 		.word	0
+ 126 0010 00000000 		.word	0
+ 127 0014 00000800 		.word	524288
+ 128 0018 60000000 		.word	96
+ 129              		.text
+ 130              	.Letext0:
+ 131              		.file 3 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/machine/_default_types.h"
+ 132              		.file 4 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/sys/_stdint.h"
+ 133              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ 134              		.file 6 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/cmath"
+ 135              		.file 7 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/type_traits"
+ 136              		.file 8 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/debug/debug.h"
+ 137              		.file 9 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/bits/std_abs.h"
+ 138              		.file 10 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/bits/predefined_ops.h"
+ 139              		.file 11 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/math.h"
+ 140              		.file 12 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/arm-none-eabi/thumb/v7e-m+f
+ARM GAS  /tmp/ccHuV0Dv.s 			page 6
+
+
+ 141              		.file 13 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/math.h"
+ 142              		.file 14 "Drivers/CMSIS/Device/ST/STM32G4xx/Include/stm32g474xx.h"
+ 143              		.file 15 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_def.h"
+ 144              		.file 16 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_dma.h"
+ 145              		.file 17 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_cordic.h"
+ 146              		.file 18 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h"
+ 147              		.file 19 "My_Top/System/HAL_System.hpp"
+ 148              		.file 20 "My_Top/MC/MC_Serial.hpp"
+ 149              		.file 21 "My_Top/Step_Motor/Step.hpp"
+ 150              		.file 22 "Core/Inc/cordic.h"
+ARM GAS  /tmp/ccHuV0Dv.s 			page 7
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 Task_SystemInit.cpp
+     /tmp/ccHuV0Dv.s:20     .text:00000000 $t
+     /tmp/ccHuV0Dv.s:25     .text:00000000 _ZL11cordic_initv
+     /tmp/ccHuV0Dv.s:60     .text:00000024 $d
+     /tmp/ccHuV0Dv.s:65     .text:0000002c $t
+     /tmp/ccHuV0Dv.s:71     .text:0000002c _Z15Task_SystemInitPv
+     /tmp/ccHuV0Dv.s:114    .text:0000004c $d
+     /tmp/ccHuV0Dv.s:119    .rodata:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_CORDIC_Configure
+hcordic
+_ZN10HAL_System4initEv
+_ZN10HAL_System8DWT_InitEv
+_ZN9MC_Serial4initEv
+_ZN10Step_Motor10Motor_InitEv
+vTaskDelete
+Motor_M1

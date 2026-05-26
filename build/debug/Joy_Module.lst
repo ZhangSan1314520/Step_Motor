@@ -1,0 +1,590 @@
+ARM GAS  /tmp/ccpUN7Pl.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"Joy_Module.cpp"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "My_Top/Modules/Joy_Module.cpp"
+  20              		.align	1
+  21              		.global	_ZN10Joy_Module16_timer_joy_checkEP15tmrTimerControl
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	_ZN10Joy_Module16_timer_joy_checkEP15tmrTimerControl:
+  27              	.LVL0:
+  28              	.LFB149:
+   1:My_Top/Modules/Joy_Module.cpp **** #include "Joy_Module.hpp"
+   2:My_Top/Modules/Joy_Module.cpp **** 
+   3:My_Top/Modules/Joy_Module.cpp **** #include "string.h"                                    // 提供 memset / strncpy / strlen 等内�
+   4:My_Top/Modules/Joy_Module.cpp **** 
+   5:My_Top/Modules/Joy_Module.cpp **** /* ====================== 静态成员定义 ====================== */
+   6:My_Top/Modules/Joy_Module.cpp **** // 所有 Joy_Module 实例的指针数组（静态，全局共享）
+   7:My_Top/Modules/Joy_Module.cpp **** Joy_Module *Joy_Module::_joy_list[] = {};
+   8:My_Top/Modules/Joy_Module.cpp **** // 当前已注册的摇杆实例数量
+   9:My_Top/Modules/Joy_Module.cpp **** int Joy_Module::_joy_count = 0;
+  10:My_Top/Modules/Joy_Module.cpp **** 
+  11:My_Top/Modules/Joy_Module.cpp **** 
+  12:My_Top/Modules/Joy_Module.cpp **** /* ====================== 获取指定索引的实例 ====================== */
+  13:My_Top/Modules/Joy_Module.cpp **** // @index: 实例索引（从 0 开始）
+  14:My_Top/Modules/Joy_Module.cpp **** // @return: 对应实例的指针；越界时返回 NULL
+  15:My_Top/Modules/Joy_Module.cpp **** Joy_Module *Joy_Module::get_joy_module(int index)
+  16:My_Top/Modules/Joy_Module.cpp **** {
+  17:My_Top/Modules/Joy_Module.cpp ****     // 索引越界检查，防止数组越界访问
+  18:My_Top/Modules/Joy_Module.cpp ****     if (index < 0 || index >= _joy_count)
+  19:My_Top/Modules/Joy_Module.cpp ****         return NULL;
+  20:My_Top/Modules/Joy_Module.cpp **** 
+  21:My_Top/Modules/Joy_Module.cpp ****     // 返回对应位置的实例指针
+  22:My_Top/Modules/Joy_Module.cpp ****     return _joy_list[index];
+  23:My_Top/Modules/Joy_Module.cpp **** }
+  24:My_Top/Modules/Joy_Module.cpp **** 
+  25:My_Top/Modules/Joy_Module.cpp **** 
+  26:My_Top/Modules/Joy_Module.cpp **** /* ====================== 初始化 ====================== */
+  27:My_Top/Modules/Joy_Module.cpp **** // 初始化摇杆模块，注册到全局列表，并启动超时检测定时器
+  28:My_Top/Modules/Joy_Module.cpp **** // @name:       摇杆名称字符串（用于调试识别）
+  29:My_Top/Modules/Joy_Module.cpp **** // @timeout_ms: 超时时间（毫秒），超过此时间未更新则标记为不活跃
+  30:My_Top/Modules/Joy_Module.cpp **** // @return: true = 初始化成功；false = 实例数量已满或 name 为空
+ARM GAS  /tmp/ccpUN7Pl.s 			page 2
+
+
+  31:My_Top/Modules/Joy_Module.cpp **** bool Joy_Module::init(const char *name, uint16_t timeout_ms)
+  32:My_Top/Modules/Joy_Module.cpp **** {
+  33:My_Top/Modules/Joy_Module.cpp ****     // 检查实例数量是否已达上限（防止数组溢出）
+  34:My_Top/Modules/Joy_Module.cpp ****     if (_joy_count >= JOY_MODULE_INSTANCE_MAX_NUM)
+  35:My_Top/Modules/Joy_Module.cpp ****         return false;
+  36:My_Top/Modules/Joy_Module.cpp ****     // 检查名称指针是否有效
+  37:My_Top/Modules/Joy_Module.cpp ****     if (name == NULL)
+  38:My_Top/Modules/Joy_Module.cpp ****         return false;
+  39:My_Top/Modules/Joy_Module.cpp **** 
+  40:My_Top/Modules/Joy_Module.cpp ****     // 清空名称缓冲区，防止残留数据
+  41:My_Top/Modules/Joy_Module.cpp ****     memset(_name, 0, sizeof(_name));
+  42:My_Top/Modules/Joy_Module.cpp ****     // 安全复制名称（最多写 sizeof(_name)-1 字节，末尾自动保留 '\0'）
+  43:My_Top/Modules/Joy_Module.cpp ****     strncpy(_name, name, sizeof(_name) - 1);
+  44:My_Top/Modules/Joy_Module.cpp ****     // 保存超时阈值
+  45:My_Top/Modules/Joy_Module.cpp ****     _timeout_ms = timeout_ms;
+  46:My_Top/Modules/Joy_Module.cpp **** 
+  47:My_Top/Modules/Joy_Module.cpp ****     // 初始化摇杆信息结构体
+  48:My_Top/Modules/Joy_Module.cpp ****     _info.joy_id = _joy_count;                         // 分配当前计数值作为唯一 ID
+  49:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = 0;                        // 上次更新时间归零
+  50:My_Top/Modules/Joy_Module.cpp ****     _info.active = false;                              // 初始为不活跃状态
+  51:My_Top/Modules/Joy_Module.cpp **** 
+  52:My_Top/Modules/Joy_Module.cpp ****     // 清空摇杆数据结构体（所有轴归零、所有按键置为未按下）
+  53:My_Top/Modules/Joy_Module.cpp ****     memset(&_data, 0, sizeof(_data));
+  54:My_Top/Modules/Joy_Module.cpp **** 
+  55:My_Top/Modules/Joy_Module.cpp ****     // 将本实例注册到全局列表，并将计数 +1
+  56:My_Top/Modules/Joy_Module.cpp ****     _joy_list[_joy_count++] = this;
+  57:My_Top/Modules/Joy_Module.cpp **** 
+  58:My_Top/Modules/Joy_Module.cpp ****     // 创建 FreeRTOS 软件定时器（500ms 周期，自动重载，用于定期检测超时）
+  59:My_Top/Modules/Joy_Module.cpp ****     // 参数: 定时器名、周期、是否自动重载、定时器ID、回调函数
+  60:My_Top/Modules/Joy_Module.cpp ****     _timer_joy_check_handle = xTimerCreate("timer_joy_check", pdMS_TO_TICKS(500), pdTRUE, NULL, _ti
+  61:My_Top/Modules/Joy_Module.cpp ****     // 启动定时器，等待最多 1000 个 tick（若调度器未启动则在启动后自动开
+  62:My_Top/Modules/Joy_Module.cpp ****     xTimerStart(_timer_joy_check_handle, 1000);
+  63:My_Top/Modules/Joy_Module.cpp **** 
+  64:My_Top/Modules/Joy_Module.cpp ****     return true;
+  65:My_Top/Modules/Joy_Module.cpp **** }
+  66:My_Top/Modules/Joy_Module.cpp **** 
+  67:My_Top/Modules/Joy_Module.cpp **** 
+  68:My_Top/Modules/Joy_Module.cpp **** /* ====================== 更新摇杆数据 ====================== */
+  69:My_Top/Modules/Joy_Module.cpp **** // 由外部协议解析模块调用，将最新摇杆数据写入内部缓存，并刷新活跃状
+  70:My_Top/Modules/Joy_Module.cpp **** // @joy_data: 摇杆数据结构体（轴值、按键状态等）
+  71:My_Top/Modules/Joy_Module.cpp **** void Joy_Module::update(joy_data_t joy_data)
+  72:My_Top/Modules/Joy_Module.cpp **** {
+  73:My_Top/Modules/Joy_Module.cpp ****     // 更新摇杆数据缓存（整体赋值）
+  74:My_Top/Modules/Joy_Module.cpp ****     _data = joy_data;
+  75:My_Top/Modules/Joy_Module.cpp ****     // 记录本次更新的系统时间戳（用于后续超时判断）
+  76:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = HAL_System::get_tick_ms();
+  77:My_Top/Modules/Joy_Module.cpp ****     // 标记摇杆为活跃状态（表示最近有数据到来）
+  78:My_Top/Modules/Joy_Module.cpp ****     _info.active = true;
+  79:My_Top/Modules/Joy_Module.cpp **** }
+  80:My_Top/Modules/Joy_Module.cpp **** 
+  81:My_Top/Modules/Joy_Module.cpp **** 
+  82:My_Top/Modules/Joy_Module.cpp **** /* ====================== 超时检测定时器回调 ====================== */
+  83:My_Top/Modules/Joy_Module.cpp **** // 每 500ms 由 FreeRTOS 定时器自动调用
+  84:My_Top/Modules/Joy_Module.cpp **** // 遍历所有已注册摇杆，若距上次更新超过 timeout_ms 则标记为不活跃
+  85:My_Top/Modules/Joy_Module.cpp **** // @xTimer: FreeRTOS 定时器句柄（本回调中未使用）
+  86:My_Top/Modules/Joy_Module.cpp **** void Joy_Module::_timer_joy_check(TimerHandle_t xTimer)
+  87:My_Top/Modules/Joy_Module.cpp **** {
+ARM GAS  /tmp/ccpUN7Pl.s 			page 3
+
+
+  29              		.loc 1 87 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		.loc 1 87 1 is_stmt 0 view .LVU1
+  34 0000 38B5     		push	{r3, r4, r5, lr}
+  35              		.cfi_def_cfa_offset 16
+  36              		.cfi_offset 3, -16
+  37              		.cfi_offset 4, -12
+  38              		.cfi_offset 5, -8
+  39              		.cfi_offset 14, -4
+  88:My_Top/Modules/Joy_Module.cpp ****     // 遍历所有已注册的摇杆实例
+  89:My_Top/Modules/Joy_Module.cpp ****     for (int i = 0; i < _joy_count; i++)
+  40              		.loc 1 89 5 is_stmt 1 view .LVU2
+  41              	.LVL1:
+  42              	.LBB2:
+  43              		.loc 1 89 14 is_stmt 0 view .LVU3
+  44 0002 0024     		movs	r4, #0
+  45              		.loc 1 89 5 view .LVU4
+  46 0004 00E0     		b	.L2
+  47              	.LVL2:
+  48              	.L3:
+  49              		.loc 1 89 5 is_stmt 1 discriminator 2 view .LVU5
+  50 0006 0134     		adds	r4, r4, #1
+  51              	.LVL3:
+  52              	.L2:
+  53              		.loc 1 89 23 discriminator 1 view .LVU6
+  54 0008 094B     		ldr	r3, .L7
+  55 000a 9B68     		ldr	r3, [r3, #8]
+  56 000c A342     		cmp	r3, r4
+  57 000e 0EDD     		ble	.L6
+  58              	.LBB3:
+  90:My_Top/Modules/Joy_Module.cpp ****     {
+  91:My_Top/Modules/Joy_Module.cpp ****         Joy_Module *joy = _joy_list[i];              // 取出当前索引的实例指针
+  59              		.loc 1 91 9 view .LVU7
+  60              		.loc 1 91 21 is_stmt 0 view .LVU8
+  61 0010 074B     		ldr	r3, .L7
+  62 0012 53F82450 		ldr	r5, [r3, r4, lsl #2]
+  63              	.LVL4:
+  92:My_Top/Modules/Joy_Module.cpp ****         if (joy == NULL)                             // 空指针保护，跳过无效实例
+  64              		.loc 1 92 9 is_stmt 1 view .LVU9
+  65 0016 002D     		cmp	r5, #0
+  66 0018 F5D0     		beq	.L3
+  93:My_Top/Modules/Joy_Module.cpp ****             continue;
+  94:My_Top/Modules/Joy_Module.cpp **** 
+  95:My_Top/Modules/Joy_Module.cpp ****         // 获取当前系统时间戳（毫秒）
+  96:My_Top/Modules/Joy_Module.cpp ****         uint32_t current_time = HAL_System::get_tick_ms();
+  67              		.loc 1 96 9 view .LVU10
+  68              		.loc 1 96 56 is_stmt 0 view .LVU11
+  69 001a FFF7FEFF 		bl	_ZN10HAL_System11get_tick_msEv
+  70              	.LVL5:
+  97:My_Top/Modules/Joy_Module.cpp ****         // 判断距上次更新是否超过超时阈值（注意：均为 uint32_t，自动处理�
+  98:My_Top/Modules/Joy_Module.cpp ****         if (current_time - joy->_info.last_update_time > joy->_timeout_ms)
+  71              		.loc 1 98 9 is_stmt 1 view .LVU12
+  72              		.loc 1 98 39 is_stmt 0 view .LVU13
+  73 001e EB69     		ldr	r3, [r5, #28]
+  74              		.loc 1 98 26 view .LVU14
+ARM GAS  /tmp/ccpUN7Pl.s 			page 4
+
+
+  75 0020 C01A     		subs	r0, r0, r3
+  76              	.LVL6:
+  77              		.loc 1 98 63 view .LVU15
+  78 0022 AB8A     		ldrh	r3, [r5, #20]
+  79              		.loc 1 98 9 view .LVU16
+  80 0024 9842     		cmp	r0, r3
+  81 0026 EED9     		bls	.L3
+  99:My_Top/Modules/Joy_Module.cpp ****         {
+ 100:My_Top/Modules/Joy_Module.cpp ****             joy->_info.active = false;               // 超时：标记摇杆为不活跃（断线/
+  82              		.loc 1 100 13 is_stmt 1 view .LVU17
+  83              		.loc 1 100 31 is_stmt 0 view .LVU18
+  84 0028 0023     		movs	r3, #0
+  85 002a 6B76     		strb	r3, [r5, #25]
+  86 002c EBE7     		b	.L3
+  87              	.LVL7:
+  88              	.L6:
+  89              		.loc 1 100 31 view .LVU19
+  90              	.LBE3:
+  91              	.LBE2:
+ 101:My_Top/Modules/Joy_Module.cpp ****         }
+ 102:My_Top/Modules/Joy_Module.cpp ****     }
+ 103:My_Top/Modules/Joy_Module.cpp **** }...
+  92              		.loc 1 103 1 view .LVU20
+  93 002e 38BD     		pop	{r3, r4, r5, pc}
+  94              	.LVL8:
+  95              	.L8:
+  96              		.loc 1 103 1 view .LVU21
+  97              		.align	2
+  98              	.L7:
+  99 0030 00000000 		.word	.LANCHOR0
+ 100              		.cfi_endproc
+ 101              	.LFE149:
+ 103              		.align	1
+ 104              		.global	_ZN10Joy_Module14get_joy_moduleEi
+ 105              		.syntax unified
+ 106              		.thumb
+ 107              		.thumb_func
+ 109              	_ZN10Joy_Module14get_joy_moduleEi:
+ 110              	.LVL9:
+ 111              	.LFB146:
+  16:My_Top/Modules/Joy_Module.cpp **** {
+ 112              		.loc 1 16 1 is_stmt 1 view -0
+ 113              		.cfi_startproc
+ 114              		@ args = 0, pretend = 0, frame = 0
+ 115              		@ frame_needed = 0, uses_anonymous_args = 0
+ 116              		@ link register save eliminated.
+  18:My_Top/Modules/Joy_Module.cpp ****     if (index < 0 || index >= _joy_count)
+ 117              		.loc 1 18 5 view .LVU23
+ 118 0034 0028     		cmp	r0, #0
+  18:My_Top/Modules/Joy_Module.cpp ****     if (index < 0 || index >= _joy_count)
+ 119              		.loc 1 18 5 is_stmt 0 view .LVU24
+ 120 0036 07DB     		blt	.L11
+  18:My_Top/Modules/Joy_Module.cpp ****     if (index < 0 || index >= _joy_count)
+ 121              		.loc 1 18 28 discriminator 1 view .LVU25
+ 122 0038 054B     		ldr	r3, .L13
+ 123 003a 9B68     		ldr	r3, [r3, #8]
+  18:My_Top/Modules/Joy_Module.cpp ****     if (index < 0 || index >= _joy_count)
+ARM GAS  /tmp/ccpUN7Pl.s 			page 5
+
+
+ 124              		.loc 1 18 19 discriminator 1 view .LVU26
+ 125 003c 8342     		cmp	r3, r0
+ 126 003e 05DD     		ble	.L12
+  22:My_Top/Modules/Joy_Module.cpp ****     return _joy_list[index];
+ 127              		.loc 1 22 5 is_stmt 1 view .LVU27
+  22:My_Top/Modules/Joy_Module.cpp ****     return _joy_list[index];
+ 128              		.loc 1 22 27 is_stmt 0 view .LVU28
+ 129 0040 034B     		ldr	r3, .L13
+ 130 0042 53F82000 		ldr	r0, [r3, r0, lsl #2]
+ 131              	.LVL10:
+  22:My_Top/Modules/Joy_Module.cpp ****     return _joy_list[index];
+ 132              		.loc 1 22 27 view .LVU29
+ 133 0046 7047     		bx	lr
+ 134              	.LVL11:
+ 135              	.L11:
+  19:My_Top/Modules/Joy_Module.cpp ****         return NULL;
+ 136              		.loc 1 19 16 view .LVU30
+ 137 0048 0020     		movs	r0, #0
+ 138              	.LVL12:
+  19:My_Top/Modules/Joy_Module.cpp ****         return NULL;
+ 139              		.loc 1 19 16 view .LVU31
+ 140 004a 7047     		bx	lr
+ 141              	.LVL13:
+ 142              	.L12:
+  19:My_Top/Modules/Joy_Module.cpp ****         return NULL;
+ 143              		.loc 1 19 16 view .LVU32
+ 144 004c 0020     		movs	r0, #0
+ 145              	.LVL14:
+  23:My_Top/Modules/Joy_Module.cpp **** }
+ 146              		.loc 1 23 1 view .LVU33
+ 147 004e 7047     		bx	lr
+ 148              	.L14:
+ 149              		.align	2
+ 150              	.L13:
+ 151 0050 00000000 		.word	.LANCHOR0
+ 152              		.cfi_endproc
+ 153              	.LFE146:
+ 155              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 156              		.align	2
+ 157              	.LC0:
+ 158 0000 74696D65 		.ascii	"timer_joy_check\000"
+ 158      725F6A6F 
+ 158      795F6368 
+ 158      65636B00 
+ 159              		.text
+ 160              		.align	1
+ 161              		.global	_ZN10Joy_Module4initEPKct
+ 162              		.syntax unified
+ 163              		.thumb
+ 164              		.thumb_func
+ 166              	_ZN10Joy_Module4initEPKct:
+ 167              	.LVL15:
+ 168              	.LFB147:
+  32:My_Top/Modules/Joy_Module.cpp **** {
+ 169              		.loc 1 32 1 is_stmt 1 view -0
+ 170              		.cfi_startproc
+ 171              		@ args = 0, pretend = 0, frame = 0
+ARM GAS  /tmp/ccpUN7Pl.s 			page 6
+
+
+ 172              		@ frame_needed = 0, uses_anonymous_args = 0
+  32:My_Top/Modules/Joy_Module.cpp **** {
+ 173              		.loc 1 32 1 is_stmt 0 view .LVU35
+ 174 0054 F0B5     		push	{r4, r5, r6, r7, lr}
+ 175              		.cfi_def_cfa_offset 20
+ 176              		.cfi_offset 4, -20
+ 177              		.cfi_offset 5, -16
+ 178              		.cfi_offset 6, -12
+ 179              		.cfi_offset 7, -8
+ 180              		.cfi_offset 14, -4
+ 181 0056 83B0     		sub	sp, sp, #12
+ 182              		.cfi_def_cfa_offset 32
+  34:My_Top/Modules/Joy_Module.cpp ****     if (_joy_count >= JOY_MODULE_INSTANCE_MAX_NUM)
+ 183              		.loc 1 34 5 is_stmt 1 view .LVU36
+  34:My_Top/Modules/Joy_Module.cpp ****     if (_joy_count >= JOY_MODULE_INSTANCE_MAX_NUM)
+ 184              		.loc 1 34 20 is_stmt 0 view .LVU37
+ 185 0058 1D4B     		ldr	r3, .L20
+ 186 005a 9F68     		ldr	r7, [r3, #8]
+  34:My_Top/Modules/Joy_Module.cpp ****     if (_joy_count >= JOY_MODULE_INSTANCE_MAX_NUM)
+ 187              		.loc 1 34 5 view .LVU38
+ 188 005c 012F     		cmp	r7, #1
+ 189 005e 31DC     		bgt	.L17
+ 190 0060 0446     		mov	r4, r0
+ 191 0062 1646     		mov	r6, r2
+  37:My_Top/Modules/Joy_Module.cpp ****     if (name == NULL)
+ 192              		.loc 1 37 5 is_stmt 1 view .LVU39
+ 193 0064 89B3     		cbz	r1, .L18
+  41:My_Top/Modules/Joy_Module.cpp ****     memset(_name, 0, sizeof(_name));
+ 194              		.loc 1 41 5 view .LVU40
+  41:My_Top/Modules/Joy_Module.cpp ****     memset(_name, 0, sizeof(_name));
+ 195              		.loc 1 41 11 is_stmt 0 view .LVU41
+ 196 0066 0025     		movs	r5, #0
+ 197 0068 4560     		str	r5, [r0, #4]	@ unaligned
+ 198 006a 8560     		str	r5, [r0, #8]	@ unaligned
+ 199 006c C560     		str	r5, [r0, #12]	@ unaligned
+ 200 006e 0561     		str	r5, [r0, #16]	@ unaligned
+  43:My_Top/Modules/Joy_Module.cpp ****     strncpy(_name, name, sizeof(_name) - 1);
+ 201              		.loc 1 43 5 is_stmt 1 view .LVU42
+  43:My_Top/Modules/Joy_Module.cpp ****     strncpy(_name, name, sizeof(_name) - 1);
+ 202              		.loc 1 43 12 is_stmt 0 view .LVU43
+ 203 0070 0F22     		movs	r2, #15
+ 204              	.LVL16:
+  43:My_Top/Modules/Joy_Module.cpp ****     strncpy(_name, name, sizeof(_name) - 1);
+ 205              		.loc 1 43 12 view .LVU44
+ 206 0072 0430     		adds	r0, r0, #4
+ 207              	.LVL17:
+  43:My_Top/Modules/Joy_Module.cpp ****     strncpy(_name, name, sizeof(_name) - 1);
+ 208              		.loc 1 43 12 view .LVU45
+ 209 0074 FFF7FEFF 		bl	strncpy
+ 210              	.LVL18:
+  45:My_Top/Modules/Joy_Module.cpp ****     _timeout_ms = timeout_ms;
+ 211              		.loc 1 45 5 is_stmt 1 view .LVU46
+  45:My_Top/Modules/Joy_Module.cpp ****     _timeout_ms = timeout_ms;
+ 212              		.loc 1 45 17 is_stmt 0 view .LVU47
+ 213 0078 A682     		strh	r6, [r4, #20]	@ movhi
+  48:My_Top/Modules/Joy_Module.cpp ****     _info.joy_id = _joy_count;                         // 分配当前计数值作为唯一 ID
+ 214              		.loc 1 48 5 is_stmt 1 view .LVU48
+ARM GAS  /tmp/ccpUN7Pl.s 			page 7
+
+
+  48:My_Top/Modules/Joy_Module.cpp ****     _info.joy_id = _joy_count;                         // 分配当前计数值作为唯一 ID
+ 215              		.loc 1 48 18 is_stmt 0 view .LVU49
+ 216 007a 2776     		strb	r7, [r4, #24]
+  49:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = 0;                        // 上次更新时间归零
+ 217              		.loc 1 49 5 is_stmt 1 view .LVU50
+  49:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = 0;                        // 上次更新时间归零
+ 218              		.loc 1 49 28 is_stmt 0 view .LVU51
+ 219 007c E561     		str	r5, [r4, #28]
+  50:My_Top/Modules/Joy_Module.cpp ****     _info.active = false;                              // 初始为不活跃状态
+ 220              		.loc 1 50 5 is_stmt 1 view .LVU52
+  50:My_Top/Modules/Joy_Module.cpp ****     _info.active = false;                              // 初始为不活跃状态
+ 221              		.loc 1 50 18 is_stmt 0 view .LVU53
+ 222 007e 6576     		strb	r5, [r4, #25]
+  53:My_Top/Modules/Joy_Module.cpp ****     memset(&_data, 0, sizeof(_data));
+ 223              		.loc 1 53 5 is_stmt 1 view .LVU54
+  53:My_Top/Modules/Joy_Module.cpp ****     memset(&_data, 0, sizeof(_data));
+ 224              		.loc 1 53 11 is_stmt 0 view .LVU55
+ 225 0080 2562     		str	r5, [r4, #32]	@ unaligned
+ 226 0082 6562     		str	r5, [r4, #36]	@ unaligned
+ 227 0084 A562     		str	r5, [r4, #40]	@ unaligned
+ 228 0086 E562     		str	r5, [r4, #44]	@ unaligned
+ 229 0088 2563     		str	r5, [r4, #48]	@ unaligned
+  56:My_Top/Modules/Joy_Module.cpp ****     _joy_list[_joy_count++] = this;
+ 230              		.loc 1 56 5 is_stmt 1 view .LVU56
+  56:My_Top/Modules/Joy_Module.cpp ****     _joy_list[_joy_count++] = this;
+ 231              		.loc 1 56 25 is_stmt 0 view .LVU57
+ 232 008a 114B     		ldr	r3, .L20
+ 233 008c 7A1C     		adds	r2, r7, #1
+ 234 008e 9A60     		str	r2, [r3, #8]
+  56:My_Top/Modules/Joy_Module.cpp ****     _joy_list[_joy_count++] = this;
+ 235              		.loc 1 56 29 view .LVU58
+ 236 0090 43F82740 		str	r4, [r3, r7, lsl #2]
+  60:My_Top/Modules/Joy_Module.cpp ****     _timer_joy_check_handle = xTimerCreate("timer_joy_check", pdMS_TO_TICKS(500), pdTRUE, NULL, _ti
+ 237              		.loc 1 60 5 is_stmt 1 view .LVU59
+  60:My_Top/Modules/Joy_Module.cpp ****     _timer_joy_check_handle = xTimerCreate("timer_joy_check", pdMS_TO_TICKS(500), pdTRUE, NULL, _ti
+ 238              		.loc 1 60 43 is_stmt 0 view .LVU60
+ 239 0094 0F4B     		ldr	r3, .L20+4
+ 240 0096 0093     		str	r3, [sp]
+ 241 0098 2B46     		mov	r3, r5
+ 242 009a 0122     		movs	r2, #1
+ 243 009c 4FF4FA71 		mov	r1, #500
+ 244 00a0 0D48     		ldr	r0, .L20+8
+ 245 00a2 FFF7FEFF 		bl	xTimerCreate
+ 246              	.LVL19:
+ 247 00a6 0646     		mov	r6, r0
+ 248              	.LVL20:
+  60:My_Top/Modules/Joy_Module.cpp ****     _timer_joy_check_handle = xTimerCreate("timer_joy_check", pdMS_TO_TICKS(500), pdTRUE, NULL, _ti
+ 249              		.loc 1 60 29 discriminator 1 view .LVU61
+ 250 00a8 2060     		str	r0, [r4]
+  62:My_Top/Modules/Joy_Module.cpp ****     xTimerStart(_timer_joy_check_handle, 1000);
+ 251              		.loc 1 62 5 is_stmt 1 view .LVU62
+ 252 00aa FFF7FEFF 		bl	xTaskGetTickCount
+ 253              	.LVL21:
+ 254 00ae 0246     		mov	r2, r0
+  62:My_Top/Modules/Joy_Module.cpp ****     xTimerStart(_timer_joy_check_handle, 1000);
+ 255              		.loc 1 62 5 is_stmt 0 discriminator 1 view .LVU63
+ 256 00b0 4FF47A73 		mov	r3, #1000
+ARM GAS  /tmp/ccpUN7Pl.s 			page 8
+
+
+ 257 00b4 0093     		str	r3, [sp]
+ 258 00b6 2B46     		mov	r3, r5
+ 259 00b8 0121     		movs	r1, #1
+ 260 00ba 3046     		mov	r0, r6
+ 261 00bc FFF7FEFF 		bl	xTimerGenericCommand
+ 262              	.LVL22:
+  64:My_Top/Modules/Joy_Module.cpp ****     return true;
+ 263              		.loc 1 64 5 is_stmt 1 view .LVU64
+  64:My_Top/Modules/Joy_Module.cpp ****     return true;
+ 264              		.loc 1 64 12 is_stmt 0 view .LVU65
+ 265 00c0 0120     		movs	r0, #1
+ 266 00c2 00E0     		b	.L16
+ 267              	.LVL23:
+ 268              	.L17:
+  35:My_Top/Modules/Joy_Module.cpp ****         return false;
+ 269              		.loc 1 35 16 view .LVU66
+ 270 00c4 0020     		movs	r0, #0
+ 271              	.LVL24:
+ 272              	.L16:
+  65:My_Top/Modules/Joy_Module.cpp **** }
+ 273              		.loc 1 65 1 view .LVU67
+ 274 00c6 03B0     		add	sp, sp, #12
+ 275              		.cfi_remember_state
+ 276              		.cfi_def_cfa_offset 20
+ 277              		@ sp needed
+ 278 00c8 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 279              	.LVL25:
+ 280              	.L18:
+ 281              		.cfi_restore_state
+  38:My_Top/Modules/Joy_Module.cpp ****         return false;
+ 282              		.loc 1 38 16 view .LVU68
+ 283 00ca 0020     		movs	r0, #0
+ 284              	.LVL26:
+  38:My_Top/Modules/Joy_Module.cpp ****         return false;
+ 285              		.loc 1 38 16 view .LVU69
+ 286 00cc FBE7     		b	.L16
+ 287              	.L21:
+ 288 00ce 00BF     		.align	2
+ 289              	.L20:
+ 290 00d0 00000000 		.word	.LANCHOR0
+ 291 00d4 00000000 		.word	_ZN10Joy_Module16_timer_joy_checkEP15tmrTimerControl
+ 292 00d8 00000000 		.word	.LC0
+ 293              		.cfi_endproc
+ 294              	.LFE147:
+ 296              		.align	1
+ 297              		.global	_ZN10Joy_Module6updateE10joy_data_t
+ 298              		.syntax unified
+ 299              		.thumb
+ 300              		.thumb_func
+ 302              	_ZN10Joy_Module6updateE10joy_data_t:
+ 303              	.LVL27:
+ 304              	.LFB148:
+  72:My_Top/Modules/Joy_Module.cpp **** {
+ 305              		.loc 1 72 1 is_stmt 1 view -0
+ 306              		.cfi_startproc
+ 307              		@ args = 24, pretend = 16, frame = 0
+ 308              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  /tmp/ccpUN7Pl.s 			page 9
+
+
+  72:My_Top/Modules/Joy_Module.cpp **** {
+ 309              		.loc 1 72 1 is_stmt 0 view .LVU71
+ 310 00dc 84B0     		sub	sp, sp, #16
+ 311              		.cfi_def_cfa_offset 16
+ 312 00de 10B5     		push	{r4, lr}
+ 313              		.cfi_def_cfa_offset 24
+ 314              		.cfi_offset 4, -24
+ 315              		.cfi_offset 14, -20
+ 316 00e0 0446     		mov	r4, r0
+ 317 00e2 0DF10C0C 		add	ip, sp, #12
+ 318 00e6 8CE80E00 		stm	ip, {r1, r2, r3}
+  74:My_Top/Modules/Joy_Module.cpp ****     _data = joy_data;
+ 319              		.loc 1 74 5 is_stmt 1 view .LVU72
+  74:My_Top/Modules/Joy_Module.cpp ****     _data = joy_data;
+ 320              		.loc 1 74 11 is_stmt 0 view .LVU73
+ 321 00ea 00F1200E 		add	lr, r0, #32
+ 322 00ee BCE80F00 		ldmia	ip!, {r0, r1, r2, r3}
+ 323              	.LVL28:
+  74:My_Top/Modules/Joy_Module.cpp ****     _data = joy_data;
+ 324              		.loc 1 74 11 view .LVU74
+ 325 00f2 AEE80F00 		stmia	lr!, {r0, r1, r2, r3}
+ 326 00f6 DCF80030 		ldr	r3, [ip]
+ 327 00fa CEF80030 		str	r3, [lr]
+  76:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = HAL_System::get_tick_ms();
+ 328              		.loc 1 76 5 is_stmt 1 view .LVU75
+  76:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = HAL_System::get_tick_ms();
+ 329              		.loc 1 76 53 is_stmt 0 view .LVU76
+ 330 00fe FFF7FEFF 		bl	_ZN10HAL_System11get_tick_msEv
+ 331              	.LVL29:
+  76:My_Top/Modules/Joy_Module.cpp ****     _info.last_update_time = HAL_System::get_tick_ms();
+ 332              		.loc 1 76 28 discriminator 1 view .LVU77
+ 333 0102 E061     		str	r0, [r4, #28]
+  78:My_Top/Modules/Joy_Module.cpp ****     _info.active = true;
+ 334              		.loc 1 78 5 is_stmt 1 view .LVU78
+  78:My_Top/Modules/Joy_Module.cpp ****     _info.active = true;
+ 335              		.loc 1 78 18 is_stmt 0 view .LVU79
+ 336 0104 0123     		movs	r3, #1
+ 337 0106 6376     		strb	r3, [r4, #25]
+  79:My_Top/Modules/Joy_Module.cpp **** }
+ 338              		.loc 1 79 1 view .LVU80
+ 339 0108 BDE81040 		pop	{r4, lr}
+ 340              		.cfi_restore 14
+ 341              		.cfi_restore 4
+ 342              		.cfi_def_cfa_offset 16
+ 343              	.LVL30:
+  79:My_Top/Modules/Joy_Module.cpp **** }
+ 344              		.loc 1 79 1 view .LVU81
+ 345 010c 04B0     		add	sp, sp, #16
+ 346              		.cfi_def_cfa_offset 0
+ 347 010e 7047     		bx	lr
+ 348              		.cfi_endproc
+ 349              	.LFE148:
+ 351              		.global	_ZN10Joy_Module10_joy_countE
+ 352              		.global	_ZN10Joy_Module9_joy_listE
+ 353              		.bss
+ 354              		.align	2
+ 355              		.set	.LANCHOR0,. + 0
+ARM GAS  /tmp/ccpUN7Pl.s 			page 10
+
+
+ 358              	_ZN10Joy_Module9_joy_listE:
+ 359 0000 00000000 		.space	8
+ 359      00000000 
+ 362              	_ZN10Joy_Module10_joy_countE:
+ 363 0008 00000000 		.space	4
+ 364              		.text
+ 365              	.Letext0:
+ 366              		.file 2 "/opt/arm-gnu-toolchain-14.2/lib/gcc/arm-none-eabi/14.2.1/include/stddef.h"
+ 367              		.file 3 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/machine/_default_types.h"
+ 368              		.file 4 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/sys/_stdint.h"
+ 369              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
+ 370              		.file 6 "Middlewares/Third_Party/FreeRTOS/Source/include/timers.h"
+ 371              		.file 7 "Drivers/CMSIS/Device/ST/STM32G4xx/Include/stm32g474xx.h"
+ 372              		.file 8 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_def.h"
+ 373              		.file 9 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_dma.h"
+ 374              		.file 10 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h"
+ 375              		.file 11 "My_Top/System/HAL_System.hpp"
+ 376              		.file 12 "My_Top/Modules/Joy_Module.hpp"
+ 377              		.file 13 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/string.h"
+ 378              		.file 14 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ARM GAS  /tmp/ccpUN7Pl.s 			page 11
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 Joy_Module.cpp
+     /tmp/ccpUN7Pl.s:20     .text:00000000 $t
+     /tmp/ccpUN7Pl.s:26     .text:00000000 _ZN10Joy_Module16_timer_joy_checkEP15tmrTimerControl
+     /tmp/ccpUN7Pl.s:99     .text:00000030 $d
+     /tmp/ccpUN7Pl.s:103    .text:00000034 $t
+     /tmp/ccpUN7Pl.s:109    .text:00000034 _ZN10Joy_Module14get_joy_moduleEi
+     /tmp/ccpUN7Pl.s:151    .text:00000050 $d
+     /tmp/ccpUN7Pl.s:156    .rodata.str1.4:00000000 $d
+     /tmp/ccpUN7Pl.s:160    .text:00000054 $t
+     /tmp/ccpUN7Pl.s:166    .text:00000054 _ZN10Joy_Module4initEPKct
+     /tmp/ccpUN7Pl.s:290    .text:000000d0 $d
+     /tmp/ccpUN7Pl.s:296    .text:000000dc $t
+     /tmp/ccpUN7Pl.s:302    .text:000000dc _ZN10Joy_Module6updateE10joy_data_t
+     /tmp/ccpUN7Pl.s:362    .bss:00000008 _ZN10Joy_Module10_joy_countE
+     /tmp/ccpUN7Pl.s:358    .bss:00000000 _ZN10Joy_Module9_joy_listE
+     /tmp/ccpUN7Pl.s:354    .bss:00000000 $d
+
+UNDEFINED SYMBOLS
+_ZN10HAL_System11get_tick_msEv
+strncpy
+xTimerCreate
+xTaskGetTickCount
+xTimerGenericCommand

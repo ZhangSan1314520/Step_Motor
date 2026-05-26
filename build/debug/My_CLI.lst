@@ -1,0 +1,853 @@
+ARM GAS  /tmp/ccVRkowY.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"My_CLI.cpp"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "My_Top/System/My_CLI.cpp"
+  20              		.section	.rodata.str1.4,"aMS",%progbits,1
+  21              		.align	2
+  22              	.LC0:
+  23 0000 E590AFE5 		.ascii	"\345\220\257\345\212\250\347\224\265\346\234\272\015"
+  23      8AA8E794 
+  23      B5E69CBA 
+  23      0D
+  24 000d 0A00     		.ascii	"\012\000"
+  25              		.text
+  26              		.align	1
+  27              		.global	_Z5startP11EmbeddedCliPcPv
+  28              		.syntax unified
+  29              		.thumb
+  30              		.thumb_func
+  32              	_Z5startP11EmbeddedCliPcPv:
+  33              	.LVL0:
+  34              	.LFB155:
+   1:My_Top/System/My_CLI.cpp **** #include "My_CLI.hpp"
+   2:My_Top/System/My_CLI.cpp **** 
+   3:My_Top/System/My_CLI.cpp **** void start(EmbeddedCli *cli, char *args, void *context) //启动电机
+   4:My_Top/System/My_CLI.cpp **** {
+  35              		.loc 1 4 1 view -0
+  36              		.cfi_startproc
+  37              		@ args = 0, pretend = 0, frame = 40
+  38              		@ frame_needed = 0, uses_anonymous_args = 0
+  39              		.loc 1 4 1 is_stmt 0 view .LVU1
+  40 0000 10B5     		push	{r4, lr}
+  41              		.cfi_def_cfa_offset 8
+  42              		.cfi_offset 4, -8
+  43              		.cfi_offset 14, -4
+  44 0002 8AB0     		sub	sp, sp, #40
+  45              		.cfi_def_cfa_offset 48
+  46 0004 0C46     		mov	r4, r1
+   5:My_Top/System/My_CLI.cpp ****     // 获取CLI实例
+   6:My_Top/System/My_CLI.cpp ****     CLI_Module *mc = CLI_Module::get_cli_module(cli);
+  47              		.loc 1 6 5 is_stmt 1 view .LVU2
+  48              		.loc 1 6 48 is_stmt 0 view .LVU3
+  49 0006 FFF7FEFF 		bl	_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+ARM GAS  /tmp/ccVRkowY.s 			page 2
+
+
+  50              	.LVL1:
+   7:My_Top/System/My_CLI.cpp ****     if (mc == NULL) return;
+  51              		.loc 1 7 5 is_stmt 1 view .LVU4
+  52 000a 50B1     		cbz	r0, .L1
+   8:My_Top/System/My_CLI.cpp **** 
+   9:My_Top/System/My_CLI.cpp ****     // 解析参数
+  10:My_Top/System/My_CLI.cpp ****     const char *arg_list[CLI_MODULE_MAX_ARGS_NUM]; //数据存放区 超限只保存前CLI_MODULE_M
+  53              		.loc 1 10 5 view .LVU5
+  11:My_Top/System/My_CLI.cpp ****     int argc = CLI_Module::init_arg_list(arg_list, args);
+  54              		.loc 1 11 5 view .LVU6
+  55              		.loc 1 11 41 is_stmt 0 view .LVU7
+  56 000c 2146     		mov	r1, r4
+  57 000e 6846     		mov	r0, sp
+  58              	.LVL2:
+  59              		.loc 1 11 41 view .LVU8
+  60 0010 FFF7FEFF 		bl	_ZN10CLI_Module13init_arg_listEPPKcS1_
+  61              	.LVL3:
+  12:My_Top/System/My_CLI.cpp **** 
+  13:My_Top/System/My_CLI.cpp ****     Motor_M1.Set_Motor_EN(1); //启动电机
+  62              		.loc 1 13 5 is_stmt 1 view .LVU9
+  63              		.loc 1 13 26 is_stmt 0 view .LVU10
+  64 0014 0121     		movs	r1, #1
+  65 0016 0448     		ldr	r0, .L5
+  66 0018 FFF7FEFF 		bl	_ZN10Step_Motor12Set_Motor_ENEb
+  67              	.LVL4:
+  14:My_Top/System/My_CLI.cpp ****     printf("启动电机\r\n");
+  68              		.loc 1 14 5 is_stmt 1 view .LVU11
+  69              		.loc 1 14 11 is_stmt 0 view .LVU12
+  70 001c 0348     		ldr	r0, .L5+4
+  71 001e FFF7FEFF 		bl	printf_
+  72              	.LVL5:
+  73              	.L1:
+  15:My_Top/System/My_CLI.cpp **** 
+  16:My_Top/System/My_CLI.cpp **** }
+  74              		.loc 1 16 1 view .LVU13
+  75 0022 0AB0     		add	sp, sp, #40
+  76              		.cfi_def_cfa_offset 8
+  77              		@ sp needed
+  78 0024 10BD     		pop	{r4, pc}
+  79              	.LVL6:
+  80              	.L6:
+  81              		.loc 1 16 1 view .LVU14
+  82 0026 00BF     		.align	2
+  83              	.L5:
+  84 0028 00000000 		.word	Motor_M1
+  85 002c 00000000 		.word	.LC0
+  86              		.cfi_endproc
+  87              	.LFE155:
+  89              		.section	.rodata.str1.4
+  90 000f 00       		.align	2
+  91              	.LC1:
+  92 0010 E5819CE6 		.ascii	"\345\201\234\346\255\242\347\224\265\346\234\272\015"
+  92      ADA2E794 
+  92      B5E69CBA 
+  92      0D
+  93 001d 0A00     		.ascii	"\012\000"
+  94              		.text
+ARM GAS  /tmp/ccVRkowY.s 			page 3
+
+
+  95              		.align	1
+  96              		.global	_Z4stopP11EmbeddedCliPcPv
+  97              		.syntax unified
+  98              		.thumb
+  99              		.thumb_func
+ 101              	_Z4stopP11EmbeddedCliPcPv:
+ 102              	.LVL7:
+ 103              	.LFB156:
+  17:My_Top/System/My_CLI.cpp **** 
+  18:My_Top/System/My_CLI.cpp **** void stop(EmbeddedCli *cli, char *args, void *context) //停止电机
+  19:My_Top/System/My_CLI.cpp **** {
+ 104              		.loc 1 19 1 is_stmt 1 view -0
+ 105              		.cfi_startproc
+ 106              		@ args = 0, pretend = 0, frame = 40
+ 107              		@ frame_needed = 0, uses_anonymous_args = 0
+ 108              		.loc 1 19 1 is_stmt 0 view .LVU16
+ 109 0030 10B5     		push	{r4, lr}
+ 110              		.cfi_def_cfa_offset 8
+ 111              		.cfi_offset 4, -8
+ 112              		.cfi_offset 14, -4
+ 113 0032 8AB0     		sub	sp, sp, #40
+ 114              		.cfi_def_cfa_offset 48
+ 115 0034 0C46     		mov	r4, r1
+  20:My_Top/System/My_CLI.cpp ****     // 获取CLI实例
+  21:My_Top/System/My_CLI.cpp ****     CLI_Module *mc = CLI_Module::get_cli_module(cli);
+ 116              		.loc 1 21 5 is_stmt 1 view .LVU17
+ 117              		.loc 1 21 48 is_stmt 0 view .LVU18
+ 118 0036 FFF7FEFF 		bl	_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+ 119              	.LVL8:
+  22:My_Top/System/My_CLI.cpp ****     if (mc == NULL) return;
+ 120              		.loc 1 22 5 is_stmt 1 view .LVU19
+ 121 003a 50B1     		cbz	r0, .L7
+  23:My_Top/System/My_CLI.cpp **** 
+  24:My_Top/System/My_CLI.cpp ****     // 解析参数
+  25:My_Top/System/My_CLI.cpp ****     const char *arg_list[CLI_MODULE_MAX_ARGS_NUM]; //数据存放区 超限只保存前CLI_MODULE_M
+ 122              		.loc 1 25 5 view .LVU20
+  26:My_Top/System/My_CLI.cpp ****     int argc = CLI_Module::init_arg_list(arg_list, args);
+ 123              		.loc 1 26 5 view .LVU21
+ 124              		.loc 1 26 41 is_stmt 0 view .LVU22
+ 125 003c 2146     		mov	r1, r4
+ 126 003e 6846     		mov	r0, sp
+ 127              	.LVL9:
+ 128              		.loc 1 26 41 view .LVU23
+ 129 0040 FFF7FEFF 		bl	_ZN10CLI_Module13init_arg_listEPPKcS1_
+ 130              	.LVL10:
+  27:My_Top/System/My_CLI.cpp ****     Motor_M1.Set_Motor_EN(0); //停止电机
+ 131              		.loc 1 27 5 is_stmt 1 view .LVU24
+ 132              		.loc 1 27 26 is_stmt 0 view .LVU25
+ 133 0044 0021     		movs	r1, #0
+ 134 0046 0448     		ldr	r0, .L11
+ 135 0048 FFF7FEFF 		bl	_ZN10Step_Motor12Set_Motor_ENEb
+ 136              	.LVL11:
+  28:My_Top/System/My_CLI.cpp ****     printf("停止电机\r\n");
+ 137              		.loc 1 28 5 is_stmt 1 view .LVU26
+ 138              		.loc 1 28 11 is_stmt 0 view .LVU27
+ 139 004c 0348     		ldr	r0, .L11+4
+ 140 004e FFF7FEFF 		bl	printf_
+ARM GAS  /tmp/ccVRkowY.s 			page 4
+
+
+ 141              	.LVL12:
+ 142              	.L7:
+  29:My_Top/System/My_CLI.cpp **** }
+ 143              		.loc 1 29 1 view .LVU28
+ 144 0052 0AB0     		add	sp, sp, #40
+ 145              		.cfi_def_cfa_offset 8
+ 146              		@ sp needed
+ 147 0054 10BD     		pop	{r4, pc}
+ 148              	.LVL13:
+ 149              	.L12:
+ 150              		.loc 1 29 1 view .LVU29
+ 151 0056 00BF     		.align	2
+ 152              	.L11:
+ 153 0058 00000000 		.word	Motor_M1
+ 154 005c 10000000 		.word	.LC1
+ 155              		.cfi_endproc
+ 156              	.LFE156:
+ 158              		.section	.rodata.str1.4
+ 159 001f 00       		.align	2
+ 160              	.LC2:
+ 161 0020 E9A9B1E5 		.ascii	"\351\251\261\345\212\250\346\235\277\351\207\215\345"
+ 161      8AA8E69D 
+ 161      BFE9878D 
+ 161      E5
+ 162 002d 90AF0D0A 		.ascii	"\220\257\015\012\000"
+ 162      00
+ 163              		.text
+ 164              		.align	1
+ 165              		.global	_Z5resetP11EmbeddedCliPcPv
+ 166              		.syntax unified
+ 167              		.thumb
+ 168              		.thumb_func
+ 170              	_Z5resetP11EmbeddedCliPcPv:
+ 171              	.LVL14:
+ 172              	.LFB157:
+  30:My_Top/System/My_CLI.cpp **** 
+  31:My_Top/System/My_CLI.cpp **** 
+  32:My_Top/System/My_CLI.cpp **** void reset(EmbeddedCli *cli, char *args, void *context) //驱动板重启
+  33:My_Top/System/My_CLI.cpp **** {
+ 173              		.loc 1 33 1 is_stmt 1 view -0
+ 174              		.cfi_startproc
+ 175              		@ args = 0, pretend = 0, frame = 40
+ 176              		@ frame_needed = 0, uses_anonymous_args = 0
+ 177              		.loc 1 33 1 is_stmt 0 view .LVU31
+ 178 0060 10B5     		push	{r4, lr}
+ 179              		.cfi_def_cfa_offset 8
+ 180              		.cfi_offset 4, -8
+ 181              		.cfi_offset 14, -4
+ 182 0062 8AB0     		sub	sp, sp, #40
+ 183              		.cfi_def_cfa_offset 48
+ 184 0064 0C46     		mov	r4, r1
+  34:My_Top/System/My_CLI.cpp ****     // 获取CLI实例
+  35:My_Top/System/My_CLI.cpp ****     CLI_Module *mc = CLI_Module::get_cli_module(cli);
+ 185              		.loc 1 35 5 is_stmt 1 view .LVU32
+ 186              		.loc 1 35 48 is_stmt 0 view .LVU33
+ 187 0066 FFF7FEFF 		bl	_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+ 188              	.LVL15:
+ARM GAS  /tmp/ccVRkowY.s 			page 5
+
+
+  36:My_Top/System/My_CLI.cpp ****     if (mc == NULL) return;
+ 189              		.loc 1 36 5 is_stmt 1 view .LVU34
+ 190 006a 40B1     		cbz	r0, .L13
+  37:My_Top/System/My_CLI.cpp **** 
+  38:My_Top/System/My_CLI.cpp ****     // 解析参数
+  39:My_Top/System/My_CLI.cpp ****     const char *arg_list[CLI_MODULE_MAX_ARGS_NUM]; //数据存放区 超限只保存前CLI_MODULE_M
+ 191              		.loc 1 39 5 view .LVU35
+  40:My_Top/System/My_CLI.cpp ****     int argc = CLI_Module::init_arg_list(arg_list, args);
+ 192              		.loc 1 40 5 view .LVU36
+ 193              		.loc 1 40 41 is_stmt 0 view .LVU37
+ 194 006c 2146     		mov	r1, r4
+ 195 006e 6846     		mov	r0, sp
+ 196              	.LVL16:
+ 197              		.loc 1 40 41 view .LVU38
+ 198 0070 FFF7FEFF 		bl	_ZN10CLI_Module13init_arg_listEPPKcS1_
+ 199              	.LVL17:
+  41:My_Top/System/My_CLI.cpp **** 
+  42:My_Top/System/My_CLI.cpp ****     HAL_NVIC_SystemReset();//复位芯片
+ 200              		.loc 1 42 5 is_stmt 1 view .LVU39
+ 201              		.loc 1 42 25 is_stmt 0 view .LVU40
+ 202 0074 FFF7FEFF 		bl	HAL_NVIC_SystemReset
+ 203              	.LVL18:
+  43:My_Top/System/My_CLI.cpp ****     printf("驱动板重启\r\n");
+ 204              		.loc 1 43 5 is_stmt 1 view .LVU41
+ 205              		.loc 1 43 11 is_stmt 0 view .LVU42
+ 206 0078 0248     		ldr	r0, .L17
+ 207 007a FFF7FEFF 		bl	printf_
+ 208              	.LVL19:
+ 209              	.L13:
+  44:My_Top/System/My_CLI.cpp **** 
+  45:My_Top/System/My_CLI.cpp **** }
+ 210              		.loc 1 45 1 view .LVU43
+ 211 007e 0AB0     		add	sp, sp, #40
+ 212              		.cfi_def_cfa_offset 8
+ 213              		@ sp needed
+ 214 0080 10BD     		pop	{r4, pc}
+ 215              	.LVL20:
+ 216              	.L18:
+ 217              		.loc 1 45 1 view .LVU44
+ 218 0082 00BF     		.align	2
+ 219              	.L17:
+ 220 0084 20000000 		.word	.LC2
+ 221              		.cfi_endproc
+ 222              	.LFE157:
+ 224              		.section	.rodata.str1.4
+ 225 0032 0000     		.align	2
+ 226              	.LC3:
+ 227 0034 E58F82E6 		.ascii	"\345\217\202\346\225\260\344\270\252\346\225\260\351"
+ 227      95B0E4B8 
+ 227      AAE695B0 
+ 227      E9
+ 228 0041 9499E8AF 		.ascii	"\224\231\350\257\257\015\012\000"
+ 228      AF0D0A00 
+ 229 0049 000000   		.align	2
+ 230              	.LC4:
+ 231 004c E58F82E6 		.ascii	"\345\217\202\346\225\260\346\240\274\345\274\217\351"
+ 231      95B0E6A0 
+ARM GAS  /tmp/ccVRkowY.s 			page 6
+
+
+ 231      BCE5BC8F 
+ 231      E9
+ 232 0059 9499E8AF 		.ascii	"\224\231\350\257\257\015\012\000"
+ 232      AF0D0A00 
+ 233 0061 000000   		.align	2
+ 234              	.LC5:
+ 235 0064 E794B5E6 		.ascii	"\347\224\265\346\234\272\346\255\243\345\217\215\350"
+ 235      9CBAE6AD 
+ 235      A3E58F8D 
+ 235      E8
+ 236 0071 BDACE696 		.ascii	"\275\254\346\226\271\345\220\221\350\256\276\347\275"
+ 236      B9E59091 
+ 236      E8AEBEE7 
+ 236      BD
+ 237 007e AE25640D 		.ascii	"\256%d\015\012\000"
+ 237      0A00
+ 238              		.text
+ 239              		.align	1
+ 240              		.global	_Z7set_dirP11EmbeddedCliPcPv
+ 241              		.syntax unified
+ 242              		.thumb
+ 243              		.thumb_func
+ 245              	_Z7set_dirP11EmbeddedCliPcPv:
+ 246              	.LVL21:
+ 247              	.LFB158:
+  46:My_Top/System/My_CLI.cpp **** 
+  47:My_Top/System/My_CLI.cpp **** void set_dir(EmbeddedCli *cli, char *args, void *context) //设置电机正反转方向
+  48:My_Top/System/My_CLI.cpp **** {
+ 248              		.loc 1 48 1 is_stmt 1 view -0
+ 249              		.cfi_startproc
+ 250              		@ args = 0, pretend = 0, frame = 56
+ 251              		@ frame_needed = 0, uses_anonymous_args = 0
+ 252              		.loc 1 48 1 is_stmt 0 view .LVU46
+ 253 0088 10B5     		push	{r4, lr}
+ 254              		.cfi_def_cfa_offset 8
+ 255              		.cfi_offset 4, -8
+ 256              		.cfi_offset 14, -4
+ 257 008a 8EB0     		sub	sp, sp, #56
+ 258              		.cfi_def_cfa_offset 64
+ 259 008c 0C46     		mov	r4, r1
+  49:My_Top/System/My_CLI.cpp ****     char *end;
+ 260              		.loc 1 49 5 is_stmt 1 view .LVU47
+  50:My_Top/System/My_CLI.cpp ****     // 获取CLI实例
+  51:My_Top/System/My_CLI.cpp ****     CLI_Module *mc = CLI_Module::get_cli_module(cli);
+ 261              		.loc 1 51 5 view .LVU48
+ 262              		.loc 1 51 48 is_stmt 0 view .LVU49
+ 263 008e FFF7FEFF 		bl	_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+ 264              	.LVL22:
+  52:My_Top/System/My_CLI.cpp ****     if (mc == NULL) return;
+ 265              		.loc 1 52 5 is_stmt 1 view .LVU50
+ 266 0092 C0B1     		cbz	r0, .L19
+  53:My_Top/System/My_CLI.cpp ****     // 解析参数
+  54:My_Top/System/My_CLI.cpp ****     const char *arg_list[CLI_MODULE_MAX_ARGS_NUM]; //数据存放区 超限只保存前CLI_MODULE_M
+ 267              		.loc 1 54 5 view .LVU51
+  55:My_Top/System/My_CLI.cpp ****     int argc = CLI_Module::init_arg_list(arg_list, args);
+ 268              		.loc 1 55 5 view .LVU52
+ 269              		.loc 1 55 41 is_stmt 0 view .LVU53
+ARM GAS  /tmp/ccVRkowY.s 			page 7
+
+
+ 270 0094 2146     		mov	r1, r4
+ 271 0096 03A8     		add	r0, sp, #12
+ 272              	.LVL23:
+ 273              		.loc 1 55 41 view .LVU54
+ 274 0098 FFF7FEFF 		bl	_ZN10CLI_Module13init_arg_listEPPKcS1_
+ 275              	.LVL24:
+  56:My_Top/System/My_CLI.cpp ****     if (argc <= 0) { //argc是除了定义头后 字符串的个数
+ 276              		.loc 1 56 5 is_stmt 1 view .LVU55
+ 277 009c 0028     		cmp	r0, #0
+ 278 009e 14DD     		ble	.L26
+  57:My_Top/System/My_CLI.cpp ****         printf("参数个数错误\r\n");
+  58:My_Top/System/My_CLI.cpp ****         return;
+  59:My_Top/System/My_CLI.cpp ****     }
+  60:My_Top/System/My_CLI.cpp ****     uint8_t temp = strtof(arg_list[1], &end); //将字符串转换为浮点数
+ 279              		.loc 1 60 5 view .LVU56
+ 280              		.loc 1 60 26 is_stmt 0 view .LVU57
+ 281 00a0 0DA9     		add	r1, sp, #52
+ 282 00a2 0498     		ldr	r0, [sp, #16]
+ 283              	.LVL25:
+ 284              		.loc 1 60 26 view .LVU58
+ 285 00a4 FFF7FEFF 		bl	strtof
+ 286              	.LVL26:
+ 287              		.loc 1 60 44 discriminator 1 view .LVU59
+ 288 00a8 FCEEC07A 		vcvt.u32.f32	s15, s0
+ 289 00ac CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 290 00b0 9DF80440 		ldrb	r4, [sp, #4]	@ zero_extendqisi2
+ 291              	.LVL27:
+  61:My_Top/System/My_CLI.cpp ****     if(end == arg_list[1] || (temp != 0 && temp != 1)) 
+ 292              		.loc 1 61 5 is_stmt 1 view .LVU60
+ 293 00b4 049A     		ldr	r2, [sp, #16]
+ 294 00b6 0D9B     		ldr	r3, [sp, #52]
+ 295 00b8 9A42     		cmp	r2, r3
+ 296 00ba 01D0     		beq	.L22
+ 297              		.loc 1 61 27 is_stmt 0 discriminator 1 view .LVU61
+ 298 00bc 012C     		cmp	r4, #1
+ 299 00be 08D9     		bls	.L23
+ 300              	.L22:
+  62:My_Top/System/My_CLI.cpp ****     {
+  63:My_Top/System/My_CLI.cpp ****         printf("参数格式错误\r\n");
+ 301              		.loc 1 63 9 is_stmt 1 view .LVU62
+ 302              		.loc 1 63 15 is_stmt 0 view .LVU63
+ 303 00c0 0948     		ldr	r0, .L27
+ 304 00c2 FFF7FEFF 		bl	printf_
+ 305              	.LVL28:
+  64:My_Top/System/My_CLI.cpp ****         return;
+ 306              		.loc 1 64 9 is_stmt 1 view .LVU64
+ 307              	.L19:
+  65:My_Top/System/My_CLI.cpp ****     }
+  66:My_Top/System/My_CLI.cpp ****     Motor_M1.Set_Motor_DTR(temp); //设置电机正反转方向
+  67:My_Top/System/My_CLI.cpp ****     printf("电机正反转方向设置%d\r\n",temp);
+  68:My_Top/System/My_CLI.cpp **** }
+ 308              		.loc 1 68 1 is_stmt 0 view .LVU65
+ 309 00c6 0EB0     		add	sp, sp, #56
+ 310              		.cfi_remember_state
+ 311              		.cfi_def_cfa_offset 8
+ 312              		@ sp needed
+ 313 00c8 10BD     		pop	{r4, pc}
+ARM GAS  /tmp/ccVRkowY.s 			page 8
+
+
+ 314              	.LVL29:
+ 315              	.L26:
+ 316              		.cfi_restore_state
+  57:My_Top/System/My_CLI.cpp ****         return;
+ 317              		.loc 1 57 9 is_stmt 1 view .LVU66
+  57:My_Top/System/My_CLI.cpp ****         return;
+ 318              		.loc 1 57 15 is_stmt 0 view .LVU67
+ 319 00ca 0848     		ldr	r0, .L27+4
+ 320              	.LVL30:
+  57:My_Top/System/My_CLI.cpp ****         return;
+ 321              		.loc 1 57 15 view .LVU68
+ 322 00cc FFF7FEFF 		bl	printf_
+ 323              	.LVL31:
+  58:My_Top/System/My_CLI.cpp ****     }
+ 324              		.loc 1 58 9 is_stmt 1 view .LVU69
+ 325 00d0 F9E7     		b	.L19
+ 326              	.LVL32:
+ 327              	.L23:
+  66:My_Top/System/My_CLI.cpp ****     printf("电机正反转方向设置%d\r\n",temp);
+ 328              		.loc 1 66 5 view .LVU70
+  66:My_Top/System/My_CLI.cpp ****     printf("电机正反转方向设置%d\r\n",temp);
+ 329              		.loc 1 66 27 is_stmt 0 view .LVU71
+ 330 00d2 211E     		subs	r1, r4, #0
+ 331 00d4 18BF     		it	ne
+ 332 00d6 0121     		movne	r1, #1
+ 333 00d8 0548     		ldr	r0, .L27+8
+ 334 00da FFF7FEFF 		bl	_ZN10Step_Motor13Set_Motor_DTREb
+ 335              	.LVL33:
+  67:My_Top/System/My_CLI.cpp **** }
+ 336              		.loc 1 67 5 is_stmt 1 view .LVU72
+  67:My_Top/System/My_CLI.cpp **** }
+ 337              		.loc 1 67 11 is_stmt 0 view .LVU73
+ 338 00de 2146     		mov	r1, r4
+ 339 00e0 0448     		ldr	r0, .L27+12
+ 340 00e2 FFF7FEFF 		bl	printf_
+ 341              	.LVL34:
+ 342 00e6 EEE7     		b	.L19
+ 343              	.L28:
+ 344              		.align	2
+ 345              	.L27:
+ 346 00e8 4C000000 		.word	.LC4
+ 347 00ec 34000000 		.word	.LC3
+ 348 00f0 00000000 		.word	Motor_M1
+ 349 00f4 64000000 		.word	.LC5
+ 350              		.cfi_endproc
+ 351              	.LFE158:
+ 353              		.section	.rodata.str1.4
+ 354              		.align	2
+ 355              	.LC6:
+ 356 0084 E794B5E6 		.ascii	"\347\224\265\346\234\272\351\242\221\347\216\207\350"
+ 356      9CBAE9A2 
+ 356      91E78E87 
+ 356      E8
+ 357 0091 AEBEE7BD 		.ascii	"\256\276\347\275\256%.2fhz\015\012\000"
+ 357      AE252E32 
+ 357      66687A0D 
+ 357      0A00
+ARM GAS  /tmp/ccVRkowY.s 			page 9
+
+
+ 358              		.text
+ 359              		.align	1
+ 360              		.global	_Z7set_freP11EmbeddedCliPcPv
+ 361              		.syntax unified
+ 362              		.thumb
+ 363              		.thumb_func
+ 365              	_Z7set_freP11EmbeddedCliPcPv:
+ 366              	.LVL35:
+ 367              	.LFB159:
+  69:My_Top/System/My_CLI.cpp **** 
+  70:My_Top/System/My_CLI.cpp **** 
+  71:My_Top/System/My_CLI.cpp **** void set_fre(EmbeddedCli *cli, char *args, void *context) //设置电机频率 单位 Hz
+  72:My_Top/System/My_CLI.cpp **** {
+ 368              		.loc 1 72 1 is_stmt 1 view -0
+ 369              		.cfi_startproc
+ 370              		@ args = 0, pretend = 0, frame = 48
+ 371              		@ frame_needed = 0, uses_anonymous_args = 0
+ 372              		.loc 1 72 1 is_stmt 0 view .LVU75
+ 373 00f8 10B5     		push	{r4, lr}
+ 374              		.cfi_def_cfa_offset 8
+ 375              		.cfi_offset 4, -8
+ 376              		.cfi_offset 14, -4
+ 377 00fa 2DED028B 		vpush.64	{d8}
+ 378              		.cfi_def_cfa_offset 16
+ 379              		.cfi_offset 80, -16
+ 380              		.cfi_offset 81, -12
+ 381 00fe 8CB0     		sub	sp, sp, #48
+ 382              		.cfi_def_cfa_offset 64
+ 383 0100 0C46     		mov	r4, r1
+  73:My_Top/System/My_CLI.cpp ****     char *end;
+ 384              		.loc 1 73 5 is_stmt 1 view .LVU76
+  74:My_Top/System/My_CLI.cpp ****     // 获取CLI实例
+  75:My_Top/System/My_CLI.cpp ****     CLI_Module *mc = CLI_Module::get_cli_module(cli);
+ 385              		.loc 1 75 5 view .LVU77
+ 386              		.loc 1 75 48 is_stmt 0 view .LVU78
+ 387 0102 FFF7FEFF 		bl	_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+ 388              	.LVL36:
+  76:My_Top/System/My_CLI.cpp ****     if (mc == NULL) return;
+ 389              		.loc 1 76 5 is_stmt 1 view .LVU79
+ 390 0106 00B3     		cbz	r0, .L29
+  77:My_Top/System/My_CLI.cpp ****     // 解析参数
+  78:My_Top/System/My_CLI.cpp ****     const char *arg_list[CLI_MODULE_MAX_ARGS_NUM]; //数据存放区 超限只保存前CLI_MODULE_M
+ 391              		.loc 1 78 5 view .LVU80
+  79:My_Top/System/My_CLI.cpp ****     int argc = CLI_Module::init_arg_list(arg_list, args);
+ 392              		.loc 1 79 5 view .LVU81
+ 393              		.loc 1 79 41 is_stmt 0 view .LVU82
+ 394 0108 2146     		mov	r1, r4
+ 395 010a 01A8     		add	r0, sp, #4
+ 396              	.LVL37:
+ 397              		.loc 1 79 41 view .LVU83
+ 398 010c FFF7FEFF 		bl	_ZN10CLI_Module13init_arg_listEPPKcS1_
+ 399              	.LVL38:
+  80:My_Top/System/My_CLI.cpp ****     if (argc <= 0) { //argc是除了定义头后 字符串的个数
+ 400              		.loc 1 80 5 is_stmt 1 view .LVU84
+ 401 0110 0028     		cmp	r0, #0
+ 402 0112 1EDD     		ble	.L35
+  81:My_Top/System/My_CLI.cpp ****         printf("参数个数错误\r\n");
+ARM GAS  /tmp/ccVRkowY.s 			page 10
+
+
+  82:My_Top/System/My_CLI.cpp ****         return;
+  83:My_Top/System/My_CLI.cpp ****     }
+  84:My_Top/System/My_CLI.cpp ****     float temp = strtof(arg_list[1], &end); //将字符串转换为浮点数
+ 403              		.loc 1 84 5 view .LVU85
+ 404              		.loc 1 84 24 is_stmt 0 view .LVU86
+ 405 0114 0BA9     		add	r1, sp, #44
+ 406 0116 0298     		ldr	r0, [sp, #8]
+ 407              	.LVL39:
+ 408              		.loc 1 84 24 view .LVU87
+ 409 0118 FFF7FEFF 		bl	strtof
+ 410              	.LVL40:
+ 411 011c B0EE408A 		vmov.f32	s16, s0
+ 412              	.LVL41:
+  85:My_Top/System/My_CLI.cpp ****     if(end == arg_list[1]) 
+ 413              		.loc 1 85 5 is_stmt 1 view .LVU88
+ 414 0120 029A     		ldr	r2, [sp, #8]
+ 415 0122 0B9B     		ldr	r3, [sp, #44]
+ 416 0124 9A42     		cmp	r2, r3
+ 417 0126 18D0     		beq	.L36
+  86:My_Top/System/My_CLI.cpp ****     {
+  87:My_Top/System/My_CLI.cpp ****         printf("参数格式错误\r\n");
+  88:My_Top/System/My_CLI.cpp ****         return;
+  89:My_Top/System/My_CLI.cpp ****     }
+  90:My_Top/System/My_CLI.cpp ****     Motor_M1.Set_Motor_Frequency(temp); //设置电机频率
+ 418              		.loc 1 90 5 view .LVU89
+ 419              		.loc 1 90 33 is_stmt 0 view .LVU90
+ 420 0128 FCEEC07A 		vcvt.u32.f32	s15, s0
+ 421 012c 17EE903A 		vmov	r3, s15	@ int
+ 422 0130 99B2     		uxth	r1, r3
+ 423 0132 0C48     		ldr	r0, .L37
+ 424 0134 FFF7FEFF 		bl	_ZN10Step_Motor19Set_Motor_FrequencyEt
+ 425              	.LVL42:
+  91:My_Top/System/My_CLI.cpp ****     printf("电机频率设置%.2fhz\r\n",temp);
+ 426              		.loc 1 91 5 is_stmt 1 view .LVU91
+ 427              		.loc 1 91 11 is_stmt 0 view .LVU92
+ 428 0138 18EE100A 		vmov	r0, s16
+ 429 013c FFF7FEFF 		bl	__aeabi_f2d
+ 430              	.LVL43:
+ 431 0140 0246     		mov	r2, r0
+ 432 0142 0B46     		mov	r3, r1
+ 433 0144 0848     		ldr	r0, .L37+4
+ 434 0146 FFF7FEFF 		bl	printf_
+ 435              	.LVL44:
+ 436              	.L29:
+  92:My_Top/System/My_CLI.cpp **** }
+ 437              		.loc 1 92 1 view .LVU93
+ 438 014a 0CB0     		add	sp, sp, #48
+ 439              		.cfi_remember_state
+ 440              		.cfi_def_cfa_offset 16
+ 441              		@ sp needed
+ 442 014c BDEC028B 		vldm	sp!, {d8}
+ 443              		.cfi_restore 80
+ 444              		.cfi_restore 81
+ 445              		.cfi_def_cfa_offset 8
+ 446 0150 10BD     		pop	{r4, pc}
+ 447              	.LVL45:
+ 448              	.L35:
+ARM GAS  /tmp/ccVRkowY.s 			page 11
+
+
+ 449              		.cfi_restore_state
+  81:My_Top/System/My_CLI.cpp ****         return;
+ 450              		.loc 1 81 9 is_stmt 1 view .LVU94
+  81:My_Top/System/My_CLI.cpp ****         return;
+ 451              		.loc 1 81 15 is_stmt 0 view .LVU95
+ 452 0152 0648     		ldr	r0, .L37+8
+ 453              	.LVL46:
+  81:My_Top/System/My_CLI.cpp ****         return;
+ 454              		.loc 1 81 15 view .LVU96
+ 455 0154 FFF7FEFF 		bl	printf_
+ 456              	.LVL47:
+  82:My_Top/System/My_CLI.cpp ****     }
+ 457              		.loc 1 82 9 is_stmt 1 view .LVU97
+ 458 0158 F7E7     		b	.L29
+ 459              	.LVL48:
+ 460              	.L36:
+  87:My_Top/System/My_CLI.cpp ****         return;
+ 461              		.loc 1 87 9 view .LVU98
+  87:My_Top/System/My_CLI.cpp ****         return;
+ 462              		.loc 1 87 15 is_stmt 0 view .LVU99
+ 463 015a 0548     		ldr	r0, .L37+12
+ 464 015c FFF7FEFF 		bl	printf_
+ 465              	.LVL49:
+  88:My_Top/System/My_CLI.cpp ****     }
+ 466              		.loc 1 88 9 is_stmt 1 view .LVU100
+ 467 0160 F3E7     		b	.L29
+ 468              	.L38:
+ 469 0162 00BF     		.align	2
+ 470              	.L37:
+ 471 0164 00000000 		.word	Motor_M1
+ 472 0168 84000000 		.word	.LC6
+ 473 016c 34000000 		.word	.LC3
+ 474 0170 4C000000 		.word	.LC4
+ 475              		.cfi_endproc
+ 476              	.LFE159:
+ 478              		.section	.rodata.str1.4
+ 479 009f 00       		.align	2
+ 480              	.LC7:
+ 481 00a0 E794B5E6 		.ascii	"\347\224\265\346\234\272\345\215\240\347\251\272\346"
+ 481      9CBAE58D 
+ 481      A0E7A9BA 
+ 481      E6
+ 482 00ad AF94E8AE 		.ascii	"\257\224\350\256\276\347\275\256%.2f\015\012\000"
+ 482      BEE7BDAE 
+ 482      252E3266 
+ 482      0D0A00
+ 483              		.text
+ 484              		.align	1
+ 485              		.global	_Z8set_dutyP11EmbeddedCliPcPv
+ 486              		.syntax unified
+ 487              		.thumb
+ 488              		.thumb_func
+ 490              	_Z8set_dutyP11EmbeddedCliPcPv:
+ 491              	.LVL50:
+ 492              	.LFB160:
+  93:My_Top/System/My_CLI.cpp **** 
+  94:My_Top/System/My_CLI.cpp **** void set_duty(EmbeddedCli *cli, char *args, void *context) //设置电机占空比0-1
+ARM GAS  /tmp/ccVRkowY.s 			page 12
+
+
+  95:My_Top/System/My_CLI.cpp **** {
+ 493              		.loc 1 95 1 view -0
+ 494              		.cfi_startproc
+ 495              		@ args = 0, pretend = 0, frame = 48
+ 496              		@ frame_needed = 0, uses_anonymous_args = 0
+ 497              		.loc 1 95 1 is_stmt 0 view .LVU102
+ 498 0174 10B5     		push	{r4, lr}
+ 499              		.cfi_def_cfa_offset 8
+ 500              		.cfi_offset 4, -8
+ 501              		.cfi_offset 14, -4
+ 502 0176 8CB0     		sub	sp, sp, #48
+ 503              		.cfi_def_cfa_offset 56
+ 504 0178 0C46     		mov	r4, r1
+  96:My_Top/System/My_CLI.cpp ****     char *end;
+ 505              		.loc 1 96 5 is_stmt 1 view .LVU103
+  97:My_Top/System/My_CLI.cpp ****     // 获取CLI实例
+  98:My_Top/System/My_CLI.cpp ****     CLI_Module *mc = CLI_Module::get_cli_module(cli);
+ 506              		.loc 1 98 5 view .LVU104
+ 507              		.loc 1 98 48 is_stmt 0 view .LVU105
+ 508 017a FFF7FEFF 		bl	_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+ 509              	.LVL51:
+  99:My_Top/System/My_CLI.cpp ****     if (mc == NULL) return;
+ 510              		.loc 1 99 5 is_stmt 1 view .LVU106
+ 511 017e D0B1     		cbz	r0, .L39
+ 100:My_Top/System/My_CLI.cpp ****     // 解析参数
+ 101:My_Top/System/My_CLI.cpp ****     const char *arg_list[CLI_MODULE_MAX_ARGS_NUM]; //数据存放区 超限只保存前CLI_MODULE_M
+ 512              		.loc 1 101 5 view .LVU107
+ 102:My_Top/System/My_CLI.cpp ****     int argc = CLI_Module::init_arg_list(arg_list, args);
+ 513              		.loc 1 102 5 view .LVU108
+ 514              		.loc 1 102 41 is_stmt 0 view .LVU109
+ 515 0180 2146     		mov	r1, r4
+ 516 0182 01A8     		add	r0, sp, #4
+ 517              	.LVL52:
+ 518              		.loc 1 102 41 view .LVU110
+ 519 0184 FFF7FEFF 		bl	_ZN10CLI_Module13init_arg_listEPPKcS1_
+ 520              	.LVL53:
+ 103:My_Top/System/My_CLI.cpp ****     if (argc <= 0) { //argc是除了定义头后 字符串的个数
+ 521              		.loc 1 103 5 is_stmt 1 view .LVU111
+ 522 0188 0028     		cmp	r0, #0
+ 523 018a 16DD     		ble	.L45
+ 104:My_Top/System/My_CLI.cpp ****         printf("参数个数错误\r\n");
+ 105:My_Top/System/My_CLI.cpp ****         return;
+ 106:My_Top/System/My_CLI.cpp ****     }
+ 107:My_Top/System/My_CLI.cpp ****     float temp = strtof(arg_list[1], &end); //将字符串转换为浮点数
+ 524              		.loc 1 107 5 view .LVU112
+ 525              		.loc 1 107 24 is_stmt 0 view .LVU113
+ 526 018c 0BA9     		add	r1, sp, #44
+ 527 018e 0298     		ldr	r0, [sp, #8]
+ 528              	.LVL54:
+ 529              		.loc 1 107 24 view .LVU114
+ 530 0190 FFF7FEFF 		bl	strtof
+ 531              	.LVL55:
+ 532 0194 10EE104A 		vmov	r4, s0
+ 533              	.LVL56:
+ 108:My_Top/System/My_CLI.cpp ****     if(end == arg_list[1]) 
+ 534              		.loc 1 108 5 is_stmt 1 view .LVU115
+ 535 0198 029A     		ldr	r2, [sp, #8]
+ARM GAS  /tmp/ccVRkowY.s 			page 13
+
+
+ 536 019a 0B9B     		ldr	r3, [sp, #44]
+ 537 019c 9A42     		cmp	r2, r3
+ 538 019e 10D0     		beq	.L46
+ 109:My_Top/System/My_CLI.cpp ****     {
+ 110:My_Top/System/My_CLI.cpp ****         printf("参数格式错误\r\n");
+ 111:My_Top/System/My_CLI.cpp ****         return;
+ 112:My_Top/System/My_CLI.cpp ****     }
+ 113:My_Top/System/My_CLI.cpp ****     Motor_M1.Set_Motor_DutyCycle(temp); //设置电机占空比
+ 539              		.loc 1 113 5 view .LVU116
+ 540              		.loc 1 113 33 is_stmt 0 view .LVU117
+ 541 01a0 0A48     		ldr	r0, .L47
+ 542 01a2 FFF7FEFF 		bl	_ZN10Step_Motor19Set_Motor_DutyCycleEf
+ 543              	.LVL57:
+ 114:My_Top/System/My_CLI.cpp ****     printf("电机占空比设置%.2f\r\n",temp);
+ 544              		.loc 1 114 5 is_stmt 1 view .LVU118
+ 545              		.loc 1 114 11 is_stmt 0 view .LVU119
+ 546 01a6 2046     		mov	r0, r4	@ float
+ 547 01a8 FFF7FEFF 		bl	__aeabi_f2d
+ 548              	.LVL58:
+ 549 01ac 0246     		mov	r2, r0
+ 550 01ae 0B46     		mov	r3, r1
+ 551 01b0 0748     		ldr	r0, .L47+4
+ 552 01b2 FFF7FEFF 		bl	printf_
+ 553              	.LVL59:
+ 554              	.L39:
+ 115:My_Top/System/My_CLI.cpp **** }
+ 555              		.loc 1 115 1 view .LVU120
+ 556 01b6 0CB0     		add	sp, sp, #48
+ 557              		.cfi_remember_state
+ 558              		.cfi_def_cfa_offset 8
+ 559              		@ sp needed
+ 560 01b8 10BD     		pop	{r4, pc}
+ 561              	.LVL60:
+ 562              	.L45:
+ 563              		.cfi_restore_state
+ 104:My_Top/System/My_CLI.cpp ****         return;
+ 564              		.loc 1 104 9 is_stmt 1 view .LVU121
+ 104:My_Top/System/My_CLI.cpp ****         return;
+ 565              		.loc 1 104 15 is_stmt 0 view .LVU122
+ 566 01ba 0648     		ldr	r0, .L47+8
+ 567              	.LVL61:
+ 104:My_Top/System/My_CLI.cpp ****         return;
+ 568              		.loc 1 104 15 view .LVU123
+ 569 01bc FFF7FEFF 		bl	printf_
+ 570              	.LVL62:
+ 105:My_Top/System/My_CLI.cpp ****     }
+ 571              		.loc 1 105 9 is_stmt 1 view .LVU124
+ 572 01c0 F9E7     		b	.L39
+ 573              	.LVL63:
+ 574              	.L46:
+ 110:My_Top/System/My_CLI.cpp ****         return;
+ 575              		.loc 1 110 9 view .LVU125
+ 110:My_Top/System/My_CLI.cpp ****         return;
+ 576              		.loc 1 110 15 is_stmt 0 view .LVU126
+ 577 01c2 0548     		ldr	r0, .L47+12
+ 578 01c4 FFF7FEFF 		bl	printf_
+ 579              	.LVL64:
+ARM GAS  /tmp/ccVRkowY.s 			page 14
+
+
+ 111:My_Top/System/My_CLI.cpp ****     }
+ 580              		.loc 1 111 9 is_stmt 1 view .LVU127
+ 581 01c8 F5E7     		b	.L39
+ 582              	.L48:
+ 583 01ca 00BF     		.align	2
+ 584              	.L47:
+ 585 01cc 00000000 		.word	Motor_M1
+ 586 01d0 A0000000 		.word	.LC7
+ 587 01d4 34000000 		.word	.LC3
+ 588 01d8 4C000000 		.word	.LC4
+ 589              		.cfi_endproc
+ 590              	.LFE160:
+ 592              	.Letext0:
+ 593              		.file 2 "/opt/arm-gnu-toolchain-14.2/lib/gcc/arm-none-eabi/14.2.1/include/stddef.h"
+ 594              		.file 3 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/machine/_default_types.h"
+ 595              		.file 4 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/sys/_stdint.h"
+ 596              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ 597              		.file 6 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/stdlib.h"
+ 598              		.file 7 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/cstdlib"
+ 599              		.file 8 "Middlewares/Third_Party/FreeRTOS/Source/include/queue.h"
+ 600              		.file 9 "Middlewares/Third_Party/FreeRTOS/Source/include/semphr.h"
+ 601              		.file 10 "Drivers/CMSIS/Device/ST/STM32G4xx/Include/stm32g474xx.h"
+ 602              		.file 11 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_def.h"
+ 603              		.file 12 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_dma.h"
+ 604              		.file 13 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h"
+ 605              		.file 14 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h"
+ 606              		.file 15 "Lib/serial/serial.hpp"
+ 607              		.file 16 "Lib/embedded-cli/embedded_cli.h"
+ 608              		.file 17 "My_Top/Modules/CLI_Module.hpp"
+ 609              		.file 18 "My_Top/Step_Motor/Step.hpp"
+ 610              		.file 19 "Lib/serial/printf.h"
+ 611              		.file 20 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/c++/14.2.1/arm-none-eabi/thumb/v7e-m+f
+ 612              		.file 21 "Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_cortex.h"
+ARM GAS  /tmp/ccVRkowY.s 			page 15
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 My_CLI.cpp
+     /tmp/ccVRkowY.s:21     .rodata.str1.4:00000000 $d
+     /tmp/ccVRkowY.s:26     .text:00000000 $t
+     /tmp/ccVRkowY.s:32     .text:00000000 _Z5startP11EmbeddedCliPcPv
+     /tmp/ccVRkowY.s:84     .text:00000028 $d
+     /tmp/ccVRkowY.s:95     .text:00000030 $t
+     /tmp/ccVRkowY.s:101    .text:00000030 _Z4stopP11EmbeddedCliPcPv
+     /tmp/ccVRkowY.s:153    .text:00000058 $d
+     /tmp/ccVRkowY.s:164    .text:00000060 $t
+     /tmp/ccVRkowY.s:170    .text:00000060 _Z5resetP11EmbeddedCliPcPv
+     /tmp/ccVRkowY.s:220    .text:00000084 $d
+     /tmp/ccVRkowY.s:239    .text:00000088 $t
+     /tmp/ccVRkowY.s:245    .text:00000088 _Z7set_dirP11EmbeddedCliPcPv
+     /tmp/ccVRkowY.s:346    .text:000000e8 $d
+     /tmp/ccVRkowY.s:359    .text:000000f8 $t
+     /tmp/ccVRkowY.s:365    .text:000000f8 _Z7set_freP11EmbeddedCliPcPv
+     /tmp/ccVRkowY.s:471    .text:00000164 $d
+     /tmp/ccVRkowY.s:484    .text:00000174 $t
+     /tmp/ccVRkowY.s:490    .text:00000174 _Z8set_dutyP11EmbeddedCliPcPv
+     /tmp/ccVRkowY.s:585    .text:000001cc $d
+
+UNDEFINED SYMBOLS
+_ZN10CLI_Module14get_cli_moduleEP11EmbeddedCli
+_ZN10CLI_Module13init_arg_listEPPKcS1_
+_ZN10Step_Motor12Set_Motor_ENEb
+printf_
+Motor_M1
+HAL_NVIC_SystemReset
+strtof
+_ZN10Step_Motor13Set_Motor_DTREb
+_ZN10Step_Motor19Set_Motor_FrequencyEt
+__aeabi_f2d
+_ZN10Step_Motor19Set_Motor_DutyCycleEf

@@ -1,0 +1,212 @@
+ARM GAS  /tmp/ccDYOcf8.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"Task_Launch.cpp"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "My_Top/Task/Task_Launch.cpp"
+  20              		.section	.rodata.str1.4,"aMS",%progbits,1
+  21              		.align	2
+  22              	.LC0:
+  23 0000 53797374 		.ascii	"SystemInit\000"
+  23      656D496E 
+  23      697400
+  24 000b 00       		.align	2
+  25              	.LC1:
+  26 000c 54657374 		.ascii	"Test\000"
+  26      00
+  27 0011 000000   		.align	2
+  28              	.LC2:
+  29 0014 5461736B 		.ascii	"Task_CLI\000"
+  29      5F434C49 
+  29      00
+  30              		.text
+  31              		.align	1
+  32              		.global	_Z12MC_TaskStartv
+  33              		.syntax unified
+  34              		.thumb
+  35              		.thumb_func
+  37              	_Z12MC_TaskStartv:
+  38              	.LFB4:
+   1:My_Top/Task/Task_Launch.cpp **** 
+   2:My_Top/Task/Task_Launch.cpp **** /* FreeRTOS includes */
+   3:My_Top/Task/Task_Launch.cpp **** #include "cmsis_os2.h"
+   4:My_Top/Task/Task_Launch.cpp **** #include "FreeRTOS.h"
+   5:My_Top/Task/Task_Launch.cpp **** #include "task.h"
+   6:My_Top/Task/Task_Launch.cpp **** #include "timers.h"
+   7:My_Top/Task/Task_Launch.cpp **** 
+   8:My_Top/Task/Task_Launch.cpp **** /* Task Handle */
+   9:My_Top/Task/Task_Launch.cpp **** TaskHandle_t SystemInitHandle;
+  10:My_Top/Task/Task_Launch.cpp **** TaskHandle_t TestHandle;
+  11:My_Top/Task/Task_Launch.cpp **** TaskHandle_t Task_CLIHandle;
+  12:My_Top/Task/Task_Launch.cpp **** 
+  13:My_Top/Task/Task_Launch.cpp **** /* Task Function */
+  14:My_Top/Task/Task_Launch.cpp **** extern void Task_SystemInit(void *argument);
+  15:My_Top/Task/Task_Launch.cpp **** extern void Task_Test(void *argument);
+ARM GAS  /tmp/ccDYOcf8.s 			page 2
+
+
+  16:My_Top/Task/Task_Launch.cpp **** extern void Task_CLI(void *argument);
+  17:My_Top/Task/Task_Launch.cpp **** 
+  18:My_Top/Task/Task_Launch.cpp **** 
+  19:My_Top/Task/Task_Launch.cpp **** void MC_TaskStart(void)
+  20:My_Top/Task/Task_Launch.cpp **** {
+  39              		.loc 1 20 1 view -0
+  40              		.cfi_startproc
+  41              		@ args = 0, pretend = 0, frame = 0
+  42              		@ frame_needed = 0, uses_anonymous_args = 0
+  43 0000 30B5     		push	{r4, r5, lr}
+  44              		.cfi_def_cfa_offset 12
+  45              		.cfi_offset 4, -12
+  46              		.cfi_offset 5, -8
+  47              		.cfi_offset 14, -4
+  48 0002 83B0     		sub	sp, sp, #12
+  49              		.cfi_def_cfa_offset 24
+  21:My_Top/Task/Task_Launch.cpp ****     /* Task 创建 */
+  22:My_Top/Task/Task_Launch.cpp ****     xTaskCreate(Task_SystemInit, "SystemInit", 512, NULL, osPriorityHigh, &SystemInitHandle); //系
+  50              		.loc 1 22 5 view .LVU1
+  51              		.loc 1 22 16 is_stmt 0 view .LVU2
+  52 0004 104C     		ldr	r4, .L3
+  53 0006 0194     		str	r4, [sp, #4]
+  54 0008 2823     		movs	r3, #40
+  55 000a 0093     		str	r3, [sp]
+  56 000c 0023     		movs	r3, #0
+  57 000e 4FF40072 		mov	r2, #512
+  58 0012 0E49     		ldr	r1, .L3+4
+  59 0014 0E48     		ldr	r0, .L3+8
+  60 0016 FFF7FEFF 		bl	xTaskCreate
+  61              	.LVL0:
+  23:My_Top/Task/Task_Launch.cpp ****     xTaskCreate(Task_Test, "Test", 512, NULL, osPriorityNormal, &TestHandle); //测试任务
+  62              		.loc 1 23 5 is_stmt 1 view .LVU3
+  63              		.loc 1 23 16 is_stmt 0 view .LVU4
+  64 001a 231D     		adds	r3, r4, #4
+  65 001c 0193     		str	r3, [sp, #4]
+  66 001e 1825     		movs	r5, #24
+  67 0020 0095     		str	r5, [sp]
+  68 0022 0023     		movs	r3, #0
+  69 0024 4FF40072 		mov	r2, #512
+  70 0028 0A49     		ldr	r1, .L3+12
+  71 002a 0B48     		ldr	r0, .L3+16
+  72 002c FFF7FEFF 		bl	xTaskCreate
+  73              	.LVL1:
+  24:My_Top/Task/Task_Launch.cpp ****     xTaskCreate(Task_CLI, "Task_CLI", 512, NULL, osPriorityNormal, &Task_CLIHandle); //测试任务
+  74              		.loc 1 24 5 is_stmt 1 view .LVU5
+  75              		.loc 1 24 16 is_stmt 0 view .LVU6
+  76 0030 0834     		adds	r4, r4, #8
+  77 0032 0194     		str	r4, [sp, #4]
+  78 0034 0095     		str	r5, [sp]
+  79 0036 0023     		movs	r3, #0
+  80 0038 4FF40072 		mov	r2, #512
+  81 003c 0749     		ldr	r1, .L3+20
+  82 003e 0848     		ldr	r0, .L3+24
+  83 0040 FFF7FEFF 		bl	xTaskCreate
+  84              	.LVL2:
+  25:My_Top/Task/Task_Launch.cpp **** }
+  85              		.loc 1 25 1 view .LVU7
+ARM GAS  /tmp/ccDYOcf8.s 			page 3
+
+
+  86 0044 03B0     		add	sp, sp, #12
+  87              		.cfi_def_cfa_offset 12
+  88              		@ sp needed
+  89 0046 30BD     		pop	{r4, r5, pc}
+  90              	.L4:
+  91              		.align	2
+  92              	.L3:
+  93 0048 00000000 		.word	.LANCHOR0
+  94 004c 00000000 		.word	.LC0
+  95 0050 00000000 		.word	_Z15Task_SystemInitPv
+  96 0054 0C000000 		.word	.LC1
+  97 0058 00000000 		.word	_Z9Task_TestPv
+  98 005c 14000000 		.word	.LC2
+  99 0060 00000000 		.word	_Z8Task_CLIPv
+ 100              		.cfi_endproc
+ 101              	.LFE4:
+ 103              		.align	1
+ 104              		.global	MC_ScheduleStart
+ 105              		.syntax unified
+ 106              		.thumb
+ 107              		.thumb_func
+ 109              	MC_ScheduleStart:
+ 110              	.LFB5:
+  26:My_Top/Task/Task_Launch.cpp **** 
+  27:My_Top/Task/Task_Launch.cpp **** 
+  28:My_Top/Task/Task_Launch.cpp **** extern "C" void MC_ScheduleStart(void)
+  29:My_Top/Task/Task_Launch.cpp **** {
+ 111              		.loc 1 29 1 is_stmt 1 view -0
+ 112              		.cfi_startproc
+ 113              		@ args = 0, pretend = 0, frame = 0
+ 114              		@ frame_needed = 0, uses_anonymous_args = 0
+ 115 0064 08B5     		push	{r3, lr}
+ 116              		.cfi_def_cfa_offset 8
+ 117              		.cfi_offset 3, -8
+ 118              		.cfi_offset 14, -4
+  30:My_Top/Task/Task_Launch.cpp ****     MC_TaskStart();//开始任务
+ 119              		.loc 1 30 5 view .LVU9
+ 120              		.loc 1 30 17 is_stmt 0 view .LVU10
+ 121 0066 FFF7FEFF 		bl	_Z12MC_TaskStartv
+ 122              	.LVL3:
+  31:My_Top/Task/Task_Launch.cpp **** }
+ 123              		.loc 1 31 1 view .LVU11
+ 124 006a 08BD     		pop	{r3, pc}
+ 125              		.cfi_endproc
+ 126              	.LFE5:
+ 128              		.global	Task_CLIHandle
+ 129              		.global	TestHandle
+ 130              		.global	SystemInitHandle
+ 131              		.bss
+ 132              		.align	2
+ 133              		.set	.LANCHOR0,. + 0
+ 136              	SystemInitHandle:
+ 137 0000 00000000 		.space	4
+ 140              	TestHandle:
+ 141 0004 00000000 		.space	4
+ 144              	Task_CLIHandle:
+ 145 0008 00000000 		.space	4
+ARM GAS  /tmp/ccDYOcf8.s 			page 4
+
+
+ 146              		.text
+ 147              	.Letext0:
+ 148              		.file 2 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/machine/_default_types.h"
+ 149              		.file 3 "/opt/arm-gnu-toolchain-14.2/arm-none-eabi/include/sys/_stdint.h"
+ 150              		.file 4 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h"
+ 151              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/include/projdefs.h"
+ 152              		.file 6 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
+ 153              		.file 7 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ARM GAS  /tmp/ccDYOcf8.s 			page 5
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 Task_Launch.cpp
+     /tmp/ccDYOcf8.s:21     .rodata.str1.4:00000000 $d
+     /tmp/ccDYOcf8.s:31     .text:00000000 $t
+     /tmp/ccDYOcf8.s:37     .text:00000000 _Z12MC_TaskStartv
+     /tmp/ccDYOcf8.s:93     .text:00000048 $d
+     /tmp/ccDYOcf8.s:103    .text:00000064 $t
+     /tmp/ccDYOcf8.s:109    .text:00000064 MC_ScheduleStart
+     /tmp/ccDYOcf8.s:144    .bss:00000008 Task_CLIHandle
+     /tmp/ccDYOcf8.s:140    .bss:00000004 TestHandle
+     /tmp/ccDYOcf8.s:136    .bss:00000000 SystemInitHandle
+     /tmp/ccDYOcf8.s:132    .bss:00000000 $d
+
+UNDEFINED SYMBOLS
+xTaskCreate
+_Z15Task_SystemInitPv
+_Z9Task_TestPv
+_Z8Task_CLIPv
